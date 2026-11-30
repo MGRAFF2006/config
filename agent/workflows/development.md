@@ -79,6 +79,31 @@ research task does not automatically need its own branch or PR. Preserve
 consequential findings and decisions in the relevant issue or PR so someone can
 reconstruct the work without reading agent conversations.
 
+## Disk and worktree hygiene
+
+T3 creates a worktree for each worktree thread and does not remove it later.
+A JCH worktree takes 0.4 to 3 GiB. Leftover worktrees and build caches filled
+homelab-dev's disks on 2026-10-12, 2026-11-03 and 2026-11-30, which stopped
+T3 and the agents running on it.
+
+- Before builds, image pulls or creating worktrees on a shared host, run
+  `df -h / ~/.t3/worktrees`. If either filesystem has less than 10 GiB or 10%
+  free, free space before continuing.
+- To free space, run `scripts/prune-stale-worktrees.sh` from the config
+  checkout, read the dry run, then add `--apply`. It keeps worktrees with file
+  changes or commits in the last 7 days, worktrees used by a process or running
+  container, and worktrees with submodules. Before removing a worktree it
+  archives its uncommitted changes, untracked files and ignored files such as
+  `.env`, skipping dependency and build directories, under
+  `/srv/development/worktree-archive` or `~/.local/state/worktree-archive`.
+  It never deletes branches.
+  Then clear rebuildable caches, for example
+  `docker builder prune --filter until=168h`.
+- When your task ends, remove the worktrees you created besides your thread's
+  own: review, verification and scratch checkouts. Use `git worktree remove`.
+  A parent removes its children's worktrees after integrating their results.
+- Stop the dev servers, headless browsers and containers you started.
+
 ## PR names, descriptions, and evidence
 
 Use [reviewable-pr](../skills/reviewable-pr/SKILL.md) when preparing or updating
