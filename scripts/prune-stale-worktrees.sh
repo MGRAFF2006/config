@@ -29,14 +29,15 @@ done
 # Rebuildable directories: ignored for staleness and not archived.
 caches=(node_modules .next .nuxt .turbo .cache .venv venv __pycache__ dist build target obj bin coverage .pnpm-store)
 
-root=$(realpath "$HOME/.t3/worktrees")
+if ! [[ $days =~ ^[0-9]+$ ]]; then echo "--days needs a whole number" >&2; exit 2; fi
+root=$(realpath -e "$HOME/.t3/worktrees") || { echo "no ~/.t3/worktrees" >&2; exit 1; }
 if [ -w /srv/development/worktree-archive ]; then
   archive_root=/srv/development/worktree-archive
 else
   archive_root="$HOME/.local/state/worktree-archive"
 fi
 archive="$archive_root/$(date +%F)"
-since=$(date -d "$days days ago" +%FT%T)
+since=$(date -d "$days days ago" +%FT%T) || exit 1
 
 # Paths in use: process working directories, process arguments (one per line)
 # and bind mounts of running containers.

@@ -94,7 +94,9 @@ T3 and the agents running on it.
   changes or commits in the last 7 days, worktrees used by a process or running
   container, and worktrees with submodules. Before removing a worktree it
   archives its uncommitted changes, untracked files and ignored files such as
-  `.env`, skipping dependency and build directories. It never deletes branches.
+  `.env`, skipping dependency and build directories, under
+  `/srv/development/worktree-archive` or `~/.local/state/worktree-archive`.
+  It never deletes branches.
   Then clear rebuildable caches, for example
   `docker builder prune --filter until=168h`.
 - When your task ends, remove the worktrees you created besides your thread's
