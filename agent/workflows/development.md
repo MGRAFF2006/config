@@ -90,10 +90,13 @@ T3 and the agents running on it.
   `df -h / ~/.t3/worktrees`. If either filesystem has less than 10 GiB or 10%
   free, free space before continuing.
 - To free space, run `scripts/prune-stale-worktrees.sh` from the config
-  checkout, read the dry run, then add `--apply`. It skips worktrees modified
-  in the last 7 days or used by a running process. It archives uncommitted
-  changes before removing a worktree and never deletes branches. Then clear
-  rebuildable caches, for example `docker builder prune --filter until=168h`.
+  checkout, read the dry run, then add `--apply`. It keeps worktrees with file
+  changes or commits in the last 7 days, worktrees used by a process or running
+  container, and worktrees with submodules. Before removing a worktree it
+  archives its uncommitted changes, untracked files and ignored files such as
+  `.env`, skipping dependency and build directories. It never deletes branches.
+  Then clear rebuildable caches, for example
+  `docker builder prune --filter until=168h`.
 - When your task ends, remove the worktrees you created besides your thread's
   own: review, verification and scratch checkouts. Use `git worktree remove`.
   A parent removes its children's worktrees after integrating their results.

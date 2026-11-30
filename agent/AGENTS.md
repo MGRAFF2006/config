@@ -49,7 +49,7 @@ the existing project remote, PRs and related review comments within scope,
 unless I set narrower limits. Preserve unrelated work and stage only your
 task's changes. Clean up after yourself: when work is merged, pushed or
 abandoned, remove the worktrees, containers, processes and build output you
-created. Keep shared hosts above 10 GiB free; see
+created. Keep shared hosts above 10 GiB and 10% free; see
 [disk hygiene](workflows/development.md#disk-and-worktree-hygiene).
 Use GitHub for substantive work and review history.
 Attribute agent-authored GitHub posts and
