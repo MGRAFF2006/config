@@ -117,7 +117,8 @@ I pay for Claude and ChatGPT subscriptions and run a local model on the laptop:
 - **Claude** (Claude Code) is my default harness for interactive work,
   implementation and orchestration.
 - **ChatGPT** (Codex, GPT models) is first-class too: use it when I choose it,
-  and for cross-provider review where a second model family adds value.
+  and as a reviewer. Independent review normally uses both a Claude and a GPT
+  reviewer, whichever family wrote the change.
 - **Laptop NPU** (Qwen3.5 4B/9B via FastFlowLM, OpenCode in T3) runs locally,
   works offline and has a 32K context. Use it for small, bounded, private or
   offline tasks under supervision, not for final review.

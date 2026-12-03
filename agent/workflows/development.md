@@ -220,13 +220,16 @@ on an image alone, distinguish reproduced failures from inferred risks, and appl
 the PR evidence guidance above. Review evidence should clarify the finding without
 expanding the PR's scope.
 
-For substantial changes, add a distinct independent review focused on bugs and
-oversights alongside the review of intended behavior. For a small change, one
-independent reviewer can explicitly cover both perspectives; do not create a
-fixed reviewer hierarchy. A reviewer must not be the author of the changes they
-approve, even when another agent in the same work tree performs the review.
-A fresh Claude or Codex agent can review; for substantial or risky changes,
-prefer the cloud model family that did not write the change. Laptop NPU models do not perform final review.
+Independent review normally uses two fresh reviewers from different cloud
+families: one Claude and one GPT (Codex), whichever family wrote the change.
+Each covers intended behavior and bugs or oversights; for substantial changes,
+give one of them an explicit bugs-and-oversights focus. Do not create a fixed
+reviewer hierarchy. One reviewer is enough only for trivial changes, such as
+typos or mechanical renames, or when Mathis asks for one. If a provider is
+unavailable or at its usage limit, record the missing review as a verification
+gap instead of silently substituting the other family. A reviewer must not be
+the author of the changes they approve, even when another agent in the same
+work tree performs the review. Laptop NPU models do not perform final review.
 
 Record the exact reviewed commit, scope examined, concrete findings, verification
 performed, remaining gaps, and an explicit merge recommendation on the PR.
