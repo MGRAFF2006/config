@@ -61,7 +61,8 @@ passing required checks and resolution of correctness or safety findings.
 Review covers intended behavior and bugs, regressions and surrounding-code
 oversights. Record the reviewed commit, scope, findings, verification gaps and
 merge recommendation. A changed HEAD needs fresh final review; self-review
-does not substitute for an independent reviewer.
+does not substitute for an independent reviewer. Reviewer requirements:
+[development](workflows/development.md#independent-review-and-merge-evidence).
 
 Before merging, check deployments, migrations and other external effects against
 the authorized scope and one-way-door safeguards. Keep PRs coherent; review must
@@ -117,7 +118,8 @@ I pay for Claude and ChatGPT subscriptions and run a local model on the laptop:
 - **Claude** (Claude Code) is my default harness for interactive work,
   implementation and orchestration.
 - **ChatGPT** (Codex, GPT models) is first-class too: use it when I choose it,
-  and for cross-provider review where a second model family adds value.
+  and as a reviewer. Independent review normally uses both a Claude and a GPT
+  reviewer, regardless of which family wrote the change.
 - **Laptop NPU** (Qwen3.5 4B/9B via FastFlowLM, OpenCode in T3) runs locally,
   works offline and has a 32K context. Use it for small, bounded, private or
   offline tasks under supervision, not for final review.
