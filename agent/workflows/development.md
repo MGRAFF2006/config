@@ -221,13 +221,16 @@ the PR evidence guidance above. Review evidence should clarify the finding witho
 expanding the PR's scope.
 
 Independent review normally uses two fresh reviewers from different cloud
-families: one Claude and one GPT (Codex), whichever family wrote the change.
-Each covers intended behavior and bugs or oversights; for substantial changes,
-give one of them an explicit bugs-and-oversights focus. Do not create a fixed
-reviewer hierarchy. One reviewer is enough only for trivial changes, such as
-typos or mechanical renames, or when Mathis asks for one. If a provider is
-unavailable or at its usage limit, record the missing review as a verification
-gap instead of silently substituting the other family. A reviewer must not be
+families: one Claude and one GPT (Codex), regardless of which family wrote the
+change. Each covers intended behavior and bugs or oversights; for substantial
+changes, give one of them an explicit bugs-and-oversights focus. Do not create
+a fixed reviewer hierarchy. One reviewer, preferably from the family that did
+not write the change, is enough only for trivial changes, such as typos or
+mechanical renames, or when Mathis asks for one. Re-checking small fixes to
+review findings may also use one reviewer; substantial revisions need both.
+If a provider is unavailable or at its usage limit, report it and do not
+substitute the other family: final review stays incomplete until that review
+is done or Mathis approves proceeding with one. A reviewer must not be
 the author of the changes they approve, even when another agent in the same
 work tree performs the review. Laptop NPU models do not perform final review.
 
