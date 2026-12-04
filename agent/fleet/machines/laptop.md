@@ -1,5 +1,17 @@
 # Laptop
 
+## Resilient system upgrades — verified 2026-12-04
+
+Use `sysup` instead of a bare `yay`; see [system upgrades](../../../docs/system-upgrade.md).
+`reflector.timer` is enabled with `system/reflector/reflector.conf`; the
+July mirrorlist is kept as `/etc/pacman.d/mirrorlist.2026-12-04.bak`. All 689
+official upgrades are installed, including kernel 7.3.6 (reboot pending).
+AUR packages were upgraded one at a time. `youtubedownloader` stays at 1.17.1:
+1.17.2 needs .NET 11, which conflicts with the repository .NET 10 that `pinta`
+uses, and the refused conflict removed nothing. The `ladybird` source build
+was stopped by an agent time limit during configuration. The local
+`20261101-2.1` build stays installed.
+
 ## Boot/storage protection — audited 2026-11-15
 
 Mathis chose encrypted storage and authenticated boot before TPM-based KWallet

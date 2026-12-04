@@ -1,0 +1,47 @@
+#!/usr/bin/env bash
+# sysup: upgrade Arch so that one broken AUR package or one stalled mirror
+# cannot block everything else. Official packages first, then each AUR package
+# on its own; failures are skipped and listed at the end.
+# See docs/system-upgrade.md.
+set -uo pipefail
+
+log="$(mktemp)"
+trap 'rm -f -- "$log"' EXIT
+
+# 1. Official repositories, interactive so you still confirm replacements and
+#    conflicts. A failed download is retried: finished files stay in pacman's
+#    cache, so a retry fetches only what is missing.
+for attempt in 1 2 3; do
+  if [[ $attempt == 1 ]]; then flags=-Syu; else flags=-Su; fi
+  # Only stderr is copied, so pacman keeps its progress bars and prompts.
+  sudo pacman "$flags" 2> >(tee "$log" >&2) && break
+  wait  # let tee finish writing the log
+  if ! grep -Fq 'failed to retrieve some files' "$log" || [[ $attempt == 3 ]]; then
+    echo 'sysup: the official-package upgrade failed; fix the error above and rerun sysup.' >&2
+    exit 1
+  fi
+  echo "sysup: a mirror stalled; retrying the download ($attempt/3)." >&2
+done
+
+# 2. AUR packages one at a time. --noconfirm takes yay's default answers, which
+#    never remove an installed package: a conflict fails that package only.
+mapfile -t packages < <(yay -Qua -q 2>/dev/null)
+failed=()
+for package in "${packages[@]}"; do
+  echo ":: sysup: AUR $package"
+  yay -S --needed --noconfirm --answerclean None --answerdiff None --sudoloop "aur/$package" \
+    || failed+=("$package")
+done
+
+# Arch deletes the running kernel's modules when it upgrades the kernel.
+if [[ ! -d "/usr/lib/modules/$(uname -r)" ]]; then
+  echo 'sysup: the kernel was upgraded; reboot to use it.'
+fi
+
+if ((${#failed[@]})); then
+  echo 'sysup: official packages are up to date. These AUR upgrades failed and were skipped:' >&2
+  printf '  %s\n' "${failed[@]}" >&2
+  echo 'Their errors are above. Retry one interactively with: yay -S <name>' >&2
+  exit 1
+fi
+echo 'sysup: everything is up to date.'
