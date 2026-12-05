@@ -74,6 +74,7 @@ links=(
   .config/systemd/user/wacom-cursor-restore.service
   .local/bin/hyprland-dms-session .local/bin/wacom-cursor-restore
   .local/bin/dms-network-status .local/bin/nm-wifi-system-secret
+  .local/bin/sysup
   .local/share/wayland-sessions/hyprland-dms.desktop
 )
 if [[ "$machine" == laptop ]]; then
