@@ -26,8 +26,9 @@ for attempt in 1 2 3; do
       | (trap '' HUP INT; exec tee -p "$log" >&2); } 3>&1
   status=${PIPESTATUS[0]}
   # sudo's pty can deliver Ctrl-C to pacman alone, which may then stop between
-  # packages and still exit 0. Its message is the only sign; stop here too.
-  if grep -Eq '(Interrupt|Hangup) signal received' "$log"; then
+  # packages and still exit 0. Its message, always a line of its own, is the
+  # only sign; stop here too. Whole lines only: paths in warnings could match.
+  if grep -Fxq -e 'Interrupt signal received' -e 'Hangup signal received' "$log"; then
     echo 'sysup: interrupted; the official upgrade may be incomplete, rerun sysup.' >&2
     exit 130
   fi
