@@ -25,6 +25,12 @@ for attempt in 1 2 3; do
   { sudo env LC_ALL=C.UTF-8 pacman -Syu 2>&1 >&3 3>&- \
       | (trap '' HUP INT; exec tee -p "$log" >&2); } 3>&1
   status=${PIPESTATUS[0]}
+  # sudo's pty can deliver Ctrl-C to pacman alone, which may then stop between
+  # packages and still exit 0. Its message is the only sign; stop here too.
+  if grep -Eq '(Interrupt|Hangup) signal received' "$log"; then
+    echo 'sysup: interrupted; the official upgrade may be incomplete, rerun sysup.' >&2
+    exit 130
+  fi
   ((status == 0)) && break
   if ! grep -Fq 'failed to commit transaction (failed to retrieve some files)' "$log" \
     || ((attempt == 3)); then
