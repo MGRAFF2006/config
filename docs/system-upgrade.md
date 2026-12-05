@@ -41,6 +41,8 @@ Limits, the same as with a plain `yay`:
   selecting a held package. However, yay installs AUR builds with
   `pacman -U`, which ignores `IgnorePkg`. A held AUR package can therefore
   still be upgraded when another AUR package requires a newer version of it.
+- `--noconfirm` also imports an AUR package's PGP keys and keeps make
+  dependencies installed; clean those up with `yay -Yc`.
 - Only released AUR versions are upgraded. `-git` packages whose upstream has
   new commits need `yay -Syu --devel`.
 

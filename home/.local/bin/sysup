@@ -7,6 +7,9 @@ set -uo pipefail
 
 log="$(mktemp)"
 trap 'rm -f -- "$log"' EXIT
+# yay turns Ctrl-C into an ordinary failure; stop instead of starting the next
+# package.
+trap 'echo "sysup: interrupted" >&2; exit 130' INT
 
 # 1. Official repositories, interactive so you still confirm replacements and
 #    conflicts. Only a failed package download is retried: finished files stay
@@ -15,7 +18,9 @@ trap 'rm -f -- "$log"' EXIT
 #    match below.
 for attempt in 1 2 3; do
   # Only stderr is copied, so pacman keeps its progress bars and prompts.
-  sudo env LC_ALL=C.UTF-8 pacman -Syu 2> >(tee "$log" >&2)
+  # tee ignores hangups: pacman finishes a transaction when the terminal
+  # closes, but would die writing to a dead tee.
+  sudo env LC_ALL=C.UTF-8 pacman -Syu 2> >(trap '' HUP; exec tee "$log" >&2)
   status=$?
   wait  # let tee finish writing the log
   ((status == 0)) && break
