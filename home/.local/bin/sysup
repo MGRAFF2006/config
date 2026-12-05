@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# sysup: upgrade Arch so that one broken AUR package or one stalled mirror
+# cannot block everything else. Official packages first, then each AUR package
+# on its own; failures are skipped and listed at the end.
+# See docs/system-upgrade.md.
+set -uo pipefail
+
+log="$(mktemp)"
+trap 'rm -f -- "$log"' EXIT
+# yay turns Ctrl-C into an ordinary failure; stop instead of starting the next
+# package.
+trap 'echo "sysup: interrupted" >&2; exit 130' INT
+
+# 1. Official repositories, interactive so you still confirm replacements and
+#    conflicts. Only a failed package download is retried: finished files stay
+#    in pacman's cache. Each attempt is a full -Syu, so the databases always
+#    come from one refresh. C.UTF-8 keeps pacman's messages in English for the
+#    match below.
+for attempt in 1 2 3; do
+  # Only stderr is copied, so pacman keeps its progress bars and prompts.
+  # tee ignores hangups: pacman finishes a transaction when the terminal
+  # closes, but would die writing to a dead tee.
+  sudo env LC_ALL=C.UTF-8 pacman -Syu 2> >(trap '' HUP; exec tee "$log" >&2)
+  status=$?
+  wait  # let tee finish writing the log
+  ((status == 0)) && break
+  if ! grep -Fq 'failed to commit transaction (failed to retrieve some files)' "$log" \
+    || ((attempt == 3)); then
+    echo 'sysup: the official-package upgrade failed; fix the error above and rerun sysup.' >&2
+    exit 1
+  fi
+  echo "sysup: a package download failed; retrying ($attempt/3)." >&2
+done
+
+# 2. AUR packages one at a time. --noconfirm takes yay's default answers, which
+#    never remove an installed package: a conflict fails that package only.
+#    yay -Qua exits 1 both when nothing is outdated and when the AUR lookup
+#    fails; only a failure prints an error.
+packages="$(yay -Qua -q 2>"$log")"
+if [[ -s "$log" ]]; then
+  cat -- "$log" >&2
+  echo 'sysup: official packages are up to date, but checking the AUR failed.' >&2
+  exit 1
+fi
+# The official upgrade can outlast sudo's timeout. Ask now, while you are still
+# here: --sudoloop keeps this alive but retries forever if it starts out failing.
+if [[ -n "$packages" ]] && ! sudo -v; then
+  echo 'sysup: official packages are up to date; sudo failed, so AUR upgrades were skipped.' >&2
+  exit 1
+fi
+failed=()
+for package in $packages; do
+  echo ":: sysup: AUR $package"
+  yay -S --needed --noconfirm --answerclean None --answerdiff None --sudoloop "aur/$package" \
+    || failed+=("$package")
+done
+
+# Arch deletes the running kernel's modules when it upgrades the kernel.
+if [[ ! -d "/usr/lib/modules/$(uname -r)" ]]; then
+  echo 'sysup: the kernel was upgraded; reboot to use it.'
+fi
+
+if ((${#failed[@]})); then
+  echo 'sysup: official packages are up to date. These AUR upgrades failed and were skipped:' >&2
+  printf '  %s\n' "${failed[@]}" >&2
+  echo 'Their errors are above. Retry one interactively with: yay -S <name>' >&2
+  exit 1
+fi
+echo 'sysup: everything is up to date.'
