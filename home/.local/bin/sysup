@@ -9,25 +9,42 @@ log="$(mktemp)"
 trap 'rm -f -- "$log"' EXIT
 
 # 1. Official repositories, interactive so you still confirm replacements and
-#    conflicts. A failed download is retried: finished files stay in pacman's
-#    cache, so a retry fetches only what is missing.
+#    conflicts. Only a failed package download is retried: finished files stay
+#    in pacman's cache. Each attempt is a full -Syu, so the databases always
+#    come from one refresh. C.UTF-8 keeps pacman's messages in English for the
+#    match below.
 for attempt in 1 2 3; do
-  if [[ $attempt == 1 ]]; then flags=-Syu; else flags=-Su; fi
   # Only stderr is copied, so pacman keeps its progress bars and prompts.
-  sudo pacman "$flags" 2> >(tee "$log" >&2) && break
+  sudo env LC_ALL=C.UTF-8 pacman -Syu 2> >(tee "$log" >&2)
+  status=$?
   wait  # let tee finish writing the log
-  if ! grep -Fq 'failed to retrieve some files' "$log" || [[ $attempt == 3 ]]; then
+  ((status == 0)) && break
+  if ! grep -Fq 'failed to commit transaction (failed to retrieve some files)' "$log" \
+    || ((attempt == 3)); then
     echo 'sysup: the official-package upgrade failed; fix the error above and rerun sysup.' >&2
     exit 1
   fi
-  echo "sysup: a mirror stalled; retrying the download ($attempt/3)." >&2
+  echo "sysup: a package download failed; retrying ($attempt/3)." >&2
 done
 
 # 2. AUR packages one at a time. --noconfirm takes yay's default answers, which
 #    never remove an installed package: a conflict fails that package only.
-mapfile -t packages < <(yay -Qua -q 2>/dev/null)
+#    yay -Qua exits 1 both when nothing is outdated and when the AUR lookup
+#    fails; only a failure prints an error.
+packages="$(yay -Qua -q 2>"$log")"
+if [[ -s "$log" ]]; then
+  cat -- "$log" >&2
+  echo 'sysup: official packages are up to date, but checking the AUR failed.' >&2
+  exit 1
+fi
+# The official upgrade can outlast sudo's timeout. Ask now, while you are still
+# here: --sudoloop keeps this alive but retries forever if it starts out failing.
+if [[ -n "$packages" ]] && ! sudo -v; then
+  echo 'sysup: official packages are up to date; sudo failed, so AUR upgrades were skipped.' >&2
+  exit 1
+fi
 failed=()
-for package in "${packages[@]}"; do
+for package in $packages; do
   echo ":: sysup: AUR $package"
   yay -S --needed --noconfirm --answerclean None --answerdiff None --sudoloop "aur/$package" \
     || failed+=("$package")
