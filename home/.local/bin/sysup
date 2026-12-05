@@ -19,9 +19,9 @@ trap 'echo "sysup: interrupted" >&2; exit 130' INT
 for attempt in 1 2 3; do
   # Only stderr goes through tee (stdout stays on the terminal via fd 3), so
   # pacman keeps its progress bars and prompts. tee must outlive Ctrl-C and a
-  # closed terminal: pacman finishes a transaction it has started, but would
-  # die writing to a dead tee. So tee ignores those signals and, with -p,
-  # keeps writing the log when the terminal is gone.
+  # closed terminal: pacman then stops cleanly between packages, but would die
+  # mid-package writing to a dead tee. So tee ignores those signals and, with
+  # -p, keeps writing the log when the terminal is gone.
   { sudo env LC_ALL=C.UTF-8 pacman -Syu 2>&1 >&3 3>&- \
       | (trap '' HUP INT; exec tee -p "$log" >&2); } 3>&1
   status=${PIPESTATUS[0]}
