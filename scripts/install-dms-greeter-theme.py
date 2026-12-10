@@ -4,6 +4,7 @@
 import argparse
 from datetime import datetime
 import grp
+import importlib.util
 import json
 import os
 from pathlib import Path
@@ -20,6 +21,16 @@ import tomllib
 ROOT = Path(__file__).resolve().parents[1]
 WRAPPER = Path("/usr/local/libexec/config-dms-greeter.py")
 UI = Path("/usr/local/share/config-dms-greeter-ui")
+
+
+def reviewed_greeter_binary():
+    """Whether the installed greeter is the build the appearance patch targets."""
+    # This runs as root after sudo; do not leave root-owned bytecode in the checkout.
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location("greeter_ui", ROOT / "scripts/configure-dms-greeter-ui.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.digest(module.BINARY) == module.BINARY_SHA256
 
 
 def themed_command(command):
@@ -140,19 +151,23 @@ def main():
         subprocess.run(["getfacl", "-p", *map(str, acl_paths[:5])], check=True, stdout=stream)
         subprocess.run(["getfacl", "-R", "-p", *map(str, acl_paths[5:])], check=True, stdout=stream)
     print(f"Backup: {backup}", flush=True)
-    staged = backup / "staged-ui"
-    prepare = ["python3", str(ROOT / "scripts/configure-dms-greeter-ui.py"), "--apply", "--output", str(staged)]
-    if args.source_dir:
-        prepare += ["--source-dir", str(args.source_dir)]
-    subprocess.run(prepare, check=True)
-    # Stage and validate everything before replacing the active renderer.
-    system_directory(UI.parent)
-    if UI.exists():
-        shutil.rmtree(UI)
-    shutil.copytree(staged, UI)
-    for path in [UI, *UI.rglob("*")]:
-        if not path.is_symlink():
-            path.chmod(0o755 if path.is_dir() or path.stat().st_mode & 0o111 else 0o644)
+    if reviewed_greeter_binary():
+        staged = backup / "staged-ui"
+        prepare = ["python3", str(ROOT / "scripts/configure-dms-greeter-ui.py"), "--apply", "--output", str(staged)]
+        if args.source_dir:
+            prepare += ["--source-dir", str(args.source_dir)]
+        subprocess.run(prepare, check=True)
+        # Stage and validate everything before replacing the active renderer.
+        system_directory(UI.parent)
+        if UI.exists():
+            shutil.rmtree(UI)
+        shutil.copytree(staged, UI)
+        for path in [UI, *UI.rglob("*")]:
+            if not path.is_symlink():
+                path.chmod(0o755 if path.is_dir() or path.stat().st_mode & 0o111 else 0o644)
+    else:
+        # The wrapper launches the packaged UI for any other build.
+        print("Installed dms-greeter is not the reviewed 2.0.0 build; skipping the appearance patch.", flush=True)
     install_file(ROOT / "scripts/configure-dms-greeter-ui.py", WRAPPER)
     appearance = home / ".config/hypr/dms/expressive.lua"
     install_file(appearance if appearance.is_file() else ROOT / "home/.config/hypr/dms/expressive.lua", Path("/etc/greetd/dms-appearance.lua"))

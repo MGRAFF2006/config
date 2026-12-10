@@ -2,9 +2,9 @@
 # Install with: yay -S --needed - < aur-laptop.txt
 
 # DMS companions (Hyprland + Dank Material Shell trial)
-dsearch-bin
-dankcalendar-bin
-greetd-dms-greeter-bin
+dux-search-bin
+dux-calendar-bin
+dux-greeter-bin
 
 # Face unlock (greetd / DMS lock / SDDM via install-pam-keyring-howdy.sh)
 howdy-git

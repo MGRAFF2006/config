@@ -34,8 +34,10 @@ for file in common "$native_profile" aur-common "aur-$machine"; do
 done
 mapfile -t native < <(read_packages "$repo_root/packages/common.txt" "$repo_root/packages/$native_profile.txt")
 mapfile -t aur < <(read_packages "$repo_root/packages/aur-common.txt" "$repo_root/packages/aur-$machine.txt")
+mapfile -t flatpaks < <(read_packages "$repo_root/packages/flatpak-user.txt")
 if "$dry_run"; then
   printf 'Official packages (%s): %s\n' "${#native[@]}" "${native[*]}"
+  printf 'User Flatpaks (%s): %s\n' "${#flatpaks[@]}" "${flatpaks[*]}"
   if ! "$skip_aur"; then printf 'AUR packages (%s): %s\n' "${#aur[@]}" "${aur[*]}"; fi
   exec bash "$repo_root/scripts/link-home.sh" "$machine" --dry-run
 fi
@@ -57,6 +59,15 @@ if ! "$skip_aur"; then
     (cd "$temporary/yay-bin" && makepkg -si --noconfirm)
   fi
   yay -S --needed --noconfirm "${aur[@]}"
+fi
+# Only touch the network for Flatpaks that are missing, so a rerun works offline.
+missing_flatpaks=()
+for app in "${flatpaks[@]}"; do
+  flatpak info --user "$app" >/dev/null 2>&1 || missing_flatpaks+=("$app")
+done
+if ((${#missing_flatpaks[@]})); then
+  flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+  flatpak install --user --noninteractive flathub "${missing_flatpaks[@]}"
 fi
 
 bash "$repo_root/scripts/link-home.sh" "$machine"

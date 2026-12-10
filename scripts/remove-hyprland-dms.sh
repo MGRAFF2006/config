@@ -13,12 +13,24 @@ manifest="$state_dir/hyprland-dms-packages.txt"
   exit 1
 }
 installed="$(pacman -Qq)"
+# A recorded package that upstream renamed is owned under its new name.
+declare -A renamed=()
+while read -r old new; do
+  [[ -z "$old" || "$old" == \#* ]] || renamed[$old]="$new"
+done < "$repo_root/scripts/dms-package-renames.txt"
 packages=()
 while IFS= read -r package; do
   [[ -n "$package" ]] || continue
   [[ "$package" =~ ^[a-zA-Z0-9@._+:-]+$ ]] || { echo 'Invalid package record' >&2; exit 1; }
-  if grep -Fxq "$package" <<< "$installed"; then packages+=("$package"); fi
+  if grep -Fxq "$package" <<< "$installed"; then
+    packages+=("$package")
+  elif [[ -n "${renamed[$package]:-}" ]] && grep -Fxq "${renamed[$package]}" <<< "$installed"; then
+    packages+=("${renamed[$package]}")
+  fi
 done < "$manifest"
+if ((${#packages[@]})); then
+  mapfile -t packages < <(printf '%s\n' "${packages[@]}" | LC_ALL=C sort -u)
+fi
 if [[ "$mode" == --dry-run ]]; then
   printf 'Packages introduced by this setup and still installed: %s\n' "${packages[*]:-none}"
   echo 'Settings and config links will be retained. Active Hyprland/greetd must be left before removing packages.'

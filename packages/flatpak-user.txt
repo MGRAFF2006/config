@@ -1,0 +1,3 @@
+# User Flatpaks from Flathub, installed by scripts/install.sh.
+# Gear Lever: Flathub is upstream's channel; the AUR package is orphaned.
+it.mijorus.gearlever

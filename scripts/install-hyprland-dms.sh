@@ -37,14 +37,19 @@ fi
 command -v yay >/dev/null || { echo 'Install yay first, or run the workstation installer' >&2; exit 1; }
 installed_before="$(pacman -Qq)"
 # Record only requested packages absent before this setup. Pre-existing packages
-# belong to the workstation, including shared Plasma utilities.
+# belong to the workstation, including shared Plasma utilities. A renamed
+# package whose old name was installed also predates this setup.
+renames="$repo_root/scripts/dms-package-renames.txt"
 mkdir -p -- "$state_dir"
 temporary="$(mktemp "$state_dir/hyprland-dms-XXXXXX")"
 trap 'rm -f -- "$temporary"' EXIT
 {
   if [[ -f "$manifest" ]]; then cat "$manifest"; fi
   for package in "${native[@]}" "${aur[@]}"; do
-    if ! grep -Fxq "$package" <<< "$installed_before"; then printf '%s\n' "$package"; fi
+    grep -Fxq "$package" <<< "$installed_before" && continue
+    predecessor="$(awk -v new="$package" '!/^#/ && $2 == new {print $1}' "$renames")"
+    if [[ -n "$predecessor" ]] && grep -Fxq "$predecessor" <<< "$installed_before"; then continue; fi
+    printf '%s\n' "$package"
   done
 } | LC_ALL=C sort -u > "$temporary"
 mv -- "$temporary" "$manifest"
