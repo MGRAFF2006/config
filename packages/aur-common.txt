@@ -36,4 +36,5 @@ wireguard-ui
 t3code-bin
 github-desktop-bin
 linutil
+topgrade-bin
 # Legacy synergy is no longer in AUR; restore it manually from a reviewed source.

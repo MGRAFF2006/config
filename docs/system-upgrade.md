@@ -25,6 +25,25 @@ long AUR builds, yay asks for the password again before installing them.
 Homes linked before `sysup` was removed may still have a dangling
 `~/.local/bin/sysup` symlink; delete it with `rm ~/.local/bin/sysup`.
 
+## topgrade
+
+`topgrade` (AUR `topgrade-bin`) runs the same `yay` upgrade and then updates
+Flatpak, rustup, VS Code extensions, Neovim plugins, global npm packages, gh
+extensions, Claude Code and a few smaller tools. `home/.config/topgrade.toml`
+configures it:
+
+- It asks for sudo once at the start and keeps it valid during the run
+  (`pre_sudo`, `sudo_loop`). Anyone at the unlocked computer during a run
+  could use that sudo session.
+- It skips steps that would surprise you: its self-update (yay updates the
+  package), `pacdiff` on every run (it would offer to overwrite configs such as
+  `/etc/pam.d/sudo` with their `.pacnew`), pulling `~/Documents/config`,
+  Docker images, Ollama models, the OpenCode build that T3's NPU provider uses,
+  and `sudo vcpkg upgrade`.
+
+Run `topgrade --dry-run` to see what a run would do. The AUR advice above
+applies when its system step fails.
+
 ## Mirrors
 
 `system/reflector/reflector.conf` takes the 20 most recently synced German

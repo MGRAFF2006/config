@@ -1,0 +1,32 @@
+# Topgrade 18 configuration for the Arch laptop and desktop.
+# See docs/system-upgrade.md. Preview a run with `topgrade --dry-run`.
+
+[misc]
+disable = [
+  # Installed from the AUR (topgrade-bin), so yay updates it.
+  "self_update",
+  # Would run `sudo pacdiff` on every run and offer to overwrite configs such
+  # as /etc/pam.d/sudo (howdy) with their .pacnew. The end-of-run summary
+  # still lists .pacnew files; merge them deliberately with `sudo pacdiff`.
+  "config_update",
+  # Would pull ~/Documents/config, which holds local work and syncs via
+  # Syncthing. Update it with git by hand.
+  "git_repos",
+  # Would pull every Docker image; Docker is normally stopped.
+  "containers",
+  # Would re-download every local model (about 26 GB).
+  "ollama",
+  # T3's local NPU provider uses ~/.opencode/bin/opencode; upgrade it on purpose.
+  "opencode",
+  # Would run `sudo vcpkg upgrade` against the Arch vcpkg package.
+  "vcpkg",
+]
+
+# Ask for sudo once at the start and keep it valid, so the AUR install at the
+# end of long builds does not stop at a timed-out password prompt. Anyone at
+# the unlocked computer during a run could use that sudo session.
+pre_sudo = true
+sudo_loop = true
+
+[linux]
+arch_package_manager = "yay"
