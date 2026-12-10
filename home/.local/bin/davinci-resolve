@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+# Start DaVinci Resolve with every installed OpenCL driver except XRT's.
+# Resolve's GPU detection crashes when the OpenCL loader opens the laptop NPU
+# runtime (/etc/OpenCL/vendors/xilinx.icd): XRT resolves std::filesystem into
+# Resolve's bundled libProResRAW.so and segfaults.
+set -euo pipefail
+drivers=()
+for icd in /etc/OpenCL/vendors/*.icd; do
+  [[ -f "$icd" && "${icd##*/}" != xilinx.icd ]] || continue
+  drivers+=("$(<"$icd")")
+done
+# An empty OCL_ICD_VENDORS directory list makes the loader use only these files.
+export OCL_ICD_VENDORS=/dev/null
+OCL_ICD_FILENAMES="$(IFS=:; printf '%s' "${drivers[*]}")"
+export OCL_ICD_FILENAMES QT_QPA_PLATFORM=xcb
+exec /opt/resolve/bin/resolve "$@"

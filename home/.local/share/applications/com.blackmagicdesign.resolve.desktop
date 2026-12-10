@@ -5,9 +5,8 @@ Name=DaVinci Resolve
 GenericName=DaVinci Resolve
 Comment=Revolutionary new tools for editing, visual effects, color correction and professional audio post production, all in a single application!
 Path=/opt/resolve/
-# Load only ROCm's OpenCL driver: Resolve's GPU detection crashes when the
-# OpenCL loader also opens XRT (NPU) from /etc/OpenCL/vendors/xilinx.icd.
-Exec=env QT_QPA_PLATFORM=xcb OCL_ICD_VENDORS=/dev/null OCL_ICD_FILENAMES=/opt/rocm/lib/opencl/libamdocl64.so.2 /opt/resolve/bin/resolve %u
+# Filters out the XRT OpenCL driver that crashes Resolve; see that script.
+Exec=/home/humunkulud/.local/bin/davinci-resolve %u
 Terminal=false
 MimeType=application/x-resolveproj;
 Icon=/opt/resolve/graphics/DV_Resolve.png
