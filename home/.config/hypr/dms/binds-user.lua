@@ -40,9 +40,15 @@ hl.bind("SUPER + CTRL + comma", hl.dsp.exec_cmd("dms ipc call settings focusOrTo
 	description = "DMS settings",
 })
 
--- Pause every playing app (headphones taken off) and resume exactly those on
--- Play; see ~/.local/bin/media-key. DMS's defaults only toggle one player.
+-- Headphone ear detection (MOMENTUM 4) sends Pause (KEY_PAUSECD, code 209)
+-- when taken off and Play (KEY_PLAYCD, code 208) when put back on. Bind those
+-- codes to ~/.local/bin/media-key, which pauses every playing app and resumes
+-- exactly those; DMS's defaults only toggle one player. The keyboard
+-- Play/Pause key (KEY_PLAYPAUSE, code 172) keeps DMS's toggle. Keycode binds
+-- replace the XF86AudioPlay/XF86AudioPause keysym binds, which all three
+-- codes produce, so no key runs two actions.
 hl.unbind("XF86AudioPause")
-hl.bind("XF86AudioPause", hl.dsp.exec_cmd("/home/humunkulud/.local/bin/media-key pause"), { locked = true })
 hl.unbind("XF86AudioPlay")
-hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("/home/humunkulud/.local/bin/media-key play"), { locked = true })
+hl.bind("code:172", hl.dsp.exec_cmd("dms ipc call mpris playPause"), { locked = true })
+hl.bind("code:208", hl.dsp.exec_cmd("/home/humunkulud/.local/bin/media-key play"), { locked = true })
+hl.bind("code:209", hl.dsp.exec_cmd("/home/humunkulud/.local/bin/media-key pause"), { locked = true })

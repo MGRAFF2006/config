@@ -1,34 +1,46 @@
 #!/usr/bin/env bash
-# Media Play/Pause for every MPRIS player, not just the one DMS considers active.
-# Headphones with ear detection (MOMENTUM 4) send a real Pause when taken off
-# and Play when put back on; keyboards send Play for their Play/Pause key.
-#   pause: pause every playing player and remember which ones.
-#   play:  resume the remembered players; without a remembered pause, toggle
-#          the active player like before (keyboard Play/Pause key).
+# Headphone Play/Pause for every MPRIS player, not just the one DMS treats as
+# active. Headphones with ear detection (MOMENTUM 4) send Pause (KEY_PAUSECD)
+# when taken off and Play (KEY_PLAYCD) when put back on; binds-user.lua binds
+# those key codes here, while the keyboard Play/Pause key keeps DMS's toggle.
+#   pause: pause every playing player and remember which ones (possibly none).
+#   play:  resume the remembered players that are still paused; without a
+#          remembered pause, start the most recently active player.
 set -euo pipefail
 state="${XDG_RUNTIME_DIR:?}/media-key-paused"
+
+# One event at a time, so a quick Play cannot overtake a Pause in progress.
+exec 9> "$state.lock"
+flock 9
+
+players="$(playerctl --list-all 2>/dev/null || true)"
+# playerctl --player matches name prefixes; act only on exact current names.
+is_player() { [[ "$1" != playerctld ]] && grep -Fxq -- "$1" <<< "$players"; }
+status() { playerctl --player="$1" status 2>/dev/null || true; }
+
 case "${1:-}" in
   pause)
     playing=()
     while IFS= read -r player; do
-      [[ "$player" == playerctld ]] && continue
-      [[ "$(playerctl --player="$player" status 2>/dev/null)" == Playing ]] && playing+=("$player")
-    done < <(playerctl --list-all 2>/dev/null)
-    ((${#playing[@]})) || exit 0
+      is_player "$player" && [[ "$(status "$player")" == Playing ]] && playing+=("$player")
+    done <<< "$players"
+    # An empty record still marks the pause, so the next Play starts nothing.
     printf '%s\n' "${playing[@]}" > "$state"
     for player in "${playing[@]}"; do
       playerctl --player="$player" pause || true
     done
     ;;
   play)
-    if [[ -s "$state" ]]; then
+    if [[ -e "$state" ]]; then
       mapfile -t paused < "$state"
       rm -f -- "$state"
       for player in "${paused[@]}"; do
-        playerctl --player="$player" play || true
+        if [[ -n "$player" ]] && is_player "$player" && [[ "$(status "$player")" == Paused ]]; then
+          playerctl --player="$player" play || true
+        fi
       done
     else
-      dms ipc call mpris playPause
+      playerctl play || true
     fi
     ;;
   *)
