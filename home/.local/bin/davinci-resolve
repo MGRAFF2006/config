@@ -8,7 +8,8 @@ drivers=()
 for icd in /etc/OpenCL/vendors/*.icd; do
   [[ -f "$icd" && -r "$icd" && "${icd##*/}" != xilinx.icd ]] || continue
   # The loader reads only the first line of an ICD file: the driver library.
-  read -r driver < "$icd" || [[ -n "${driver:-}" ]] || continue
+  driver=
+  read -r driver < "$icd" || [[ -n "$driver" ]] || continue
   [[ -n "$driver" ]] && drivers+=("$driver")
 done
 # An empty OCL_ICD_VENDORS directory list makes the loader use only these files.
