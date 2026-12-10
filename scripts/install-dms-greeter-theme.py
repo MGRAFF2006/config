@@ -25,6 +25,8 @@ UI = Path("/usr/local/share/config-dms-greeter-ui")
 
 def reviewed_greeter_binary():
     """Whether the installed greeter is the build the appearance patch targets."""
+    # This runs as root after sudo; do not leave root-owned bytecode in the checkout.
+    sys.dont_write_bytecode = True
     spec = importlib.util.spec_from_file_location("greeter_ui", ROOT / "scripts/configure-dms-greeter-ui.py")
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

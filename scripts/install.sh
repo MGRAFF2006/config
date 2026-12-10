@@ -60,8 +60,15 @@ if ! "$skip_aur"; then
   fi
   yay -S --needed --noconfirm "${aur[@]}"
 fi
-flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
-flatpak install --user --noninteractive flathub "${flatpaks[@]}"
+# Only touch the network for Flatpaks that are missing, so a rerun works offline.
+missing_flatpaks=()
+for app in "${flatpaks[@]}"; do
+  flatpak info --user "$app" >/dev/null 2>&1 || missing_flatpaks+=("$app")
+done
+if ((${#missing_flatpaks[@]})); then
+  flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+  flatpak install --user --noninteractive flathub "${missing_flatpaks[@]}"
+fi
 
 bash "$repo_root/scripts/link-home.sh" "$machine"
 systemctl --user daemon-reload

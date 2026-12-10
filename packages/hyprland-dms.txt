@@ -13,9 +13,10 @@ hyprland
 xdg-desktop-portal-hyprland
 xdg-desktop-portal-gtk
 
-# Shell (dms-shell pulls quickshell + dgop; -hyprland is the compositor flavor)
-dms-shell
-dms-shell-hyprland
+# Shell: dux-shell (formerly dms-shell) pulls quickshell; dux-gop (dgop) feeds
+# its system monitor widgets and is not a hard dependency.
+dux-shell
+dux-gop
 
 # Polkit: DMS embeds a Quickshell Polkit agent (themed modal). Do not also
 # start hyprpolkitagent / polkit-kde in the Hyprland session — one agent only.
