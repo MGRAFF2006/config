@@ -28,13 +28,19 @@ Homes linked before `sysup` was removed may still have a dangling
 ## topgrade
 
 `topgrade` (AUR `topgrade-bin`) runs the same `yay` upgrade and then updates
-Flatpak, rustup, VS Code extensions, Neovim plugins, global npm packages, gh
-extensions, Claude Code and a few smaller tools. `home/.config/topgrade.toml`
-configures it:
+Flatpak, rustup, VS Code extensions, Neovim plugins (`Lazy! sync`, which also
+removes plugins no longer in the config), global npm packages (including the
+Codex CLI and `t3` in `~/.npm-global`), gh extensions, Claude Code, DMS
+plugins and a few smaller tools. `home/.config/topgrade.toml` configures it:
 
 - It asks for sudo once at the start and keeps it valid during the run
-  (`pre_sudo`, `sudo_loop`). Anyone at the unlocked computer during a run
-  could use that sudo session.
+  (`pre_sudo`, `sudo_loop`). Until the run ends, and up to the sudo timeout
+  after it, anything started from that terminal can use sudo without a
+  password: AUR build scripts, npm install scripts, plugin build hooks, and
+  anyone at the unlocked computer.
+- DMS plugin failures are ignored: the plugins linked from this repository
+  have no git checkout, so `dms plugins update --all` always reports them as
+  failed while the registry plugins still update.
 - It skips steps that would surprise you: its self-update (yay updates the
   package), `pacdiff` on every run (it would offer to overwrite configs such as
   `/etc/pam.d/sudo` with their `.pacnew`), pulling `~/Documents/config`,

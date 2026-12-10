@@ -22,9 +22,17 @@ disable = [
   "vcpkg",
 ]
 
-# Ask for sudo once at the start and keep it valid, so the AUR install at the
-# end of long builds does not stop at a timed-out password prompt. Anyone at
-# the unlocked computer during a run could use that sudo session.
+# The four DMS plugins linked from ~/Documents/config have no git checkout of
+# their own, so `dms plugins update --all` always fails on them. The registry
+# plugins still update; read the step's output if something looks wrong.
+ignore_failures = ["dms_plugins"]
+
+# Ask for sudo once at the start and refresh it every 4 minutes, so the AUR
+# install at the end of long builds does not stop at a timed-out password
+# prompt. For the whole run, and up to the sudo timeout after it, anything
+# started from this terminal can use sudo without a password: AUR build
+# scripts, npm install scripts, Neovim plugin build hooks, and anyone at the
+# unlocked computer.
 pre_sudo = true
 sudo_loop = true
 
