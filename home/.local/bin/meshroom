@@ -6,4 +6,15 @@ export QT3D_MAX_THREAD_COUNT="${QT3D_MAX_THREAD_COUNT:-1}"
 export ALICEVISION_ROOT="${ALICEVISION_ROOT:-/usr}"
 export ALICEVISION_SENSOR_DB="${ALICEVISION_SENSOR_DB:-/usr/share/aliceVision/cameraSensors.db}"
 export ALICEVISION_VOCTREE="${ALICEVISION_VOCTREE:-/usr/share/aliceVision/vlfeat_K80L3.SIFT.tree}"
+# AliceVision's node plugins load its Python bindings, which link jemalloc.
+# Loaded that late, jemalloc fails with "cannot allocate memory in static TLS
+# block" and Meshroom reports FeatureExtraction, DepthMap, ... as unknown nodes.
+# Preloading it at startup also covers the meshroom_compute processes it spawns.
+jemalloc=/usr/lib/libjemalloc.so.2
+if [ -e "$jemalloc" ]; then
+  export LD_PRELOAD="$jemalloc${LD_PRELOAD:+:$LD_PRELOAD}"
+fi
+# DepthMap and DepthMapFilter use SYCL (AMD GPUs) instead of CUDA through
+# these shims; set ALICEVISION_DEPTHMAP_BACKEND=0 to use CUDA.
+export PATH="$HOME/.local/share/meshroom-sycl/bin:$PATH"
 exec /usr/lib/meshroom/meshroom-ui "$@"

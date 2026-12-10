@@ -1,0 +1,22 @@
+#!/bin/sh
+# Run the AliceVision depth-map program this link is named after with the
+# SYCL backend (1), so DepthMap and DepthMapFilter use AMD GPUs through
+# AdaptiveCpp instead of CUDA. Set ALICEVISION_DEPTHMAP_BACKEND=0 for CUDA.
+# ~/.local/bin/meshroom puts this directory first on PATH.
+program="/usr/bin/${0##*/}"
+for argument in "$@"; do
+  case "$argument" in
+    --backend | --backend=*) exec "$program" "$@" ;;
+  esac
+done
+backend="${ALICEVISION_DEPTHMAP_BACKEND:-}"
+if [ -z "$backend" ]; then
+  # Keep the program's own default (CUDA) on builds without SYCL.
+  for library in /usr/lib/libaliceVision_depthMap_sycl.so*; do
+    [ -e "$library" ] && backend=1 && break
+  done
+fi
+if [ -n "$backend" ]; then
+  exec "$program" "$@" --backend "$backend"
+fi
+exec "$program" "$@"
