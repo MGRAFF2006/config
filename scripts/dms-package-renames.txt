@@ -1,0 +1,8 @@
+# DMS packages renamed upstream: "old new". An upgrade replaces the old package
+# with the new one, so the new name inherits whoever owned the old install.
+# dms-shell-hyprland is deliberately absent: the optional setup recorded it
+# even when dms-shell predated the setup, so it says nothing about dux-shell.
+dms-shell dux-shell
+dsearch-bin dux-search-bin
+dankcalendar-bin dux-calendar-bin
+greetd-dms-greeter-bin dux-greeter-bin

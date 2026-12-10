@@ -13,16 +13,11 @@ manifest="$state_dir/hyprland-dms-packages.txt"
   exit 1
 }
 installed="$(pacman -Qq)"
-# Packages renamed upstream after older installs recorded them. An upgrade
-# replaces the old package with its successor, which then belongs to this setup.
-# dms-shell-hyprland is not mapped: it was recorded even when dms-shell
-# predated this setup, so only a recorded dms-shell owns dux-shell.
-declare -A renamed=(
-  [dms-shell]=dux-shell
-  [dsearch-bin]=dux-search-bin
-  [dankcalendar-bin]=dux-calendar-bin
-  [greetd-dms-greeter-bin]=dux-greeter-bin
-)
+# A recorded package that upstream renamed is owned under its new name.
+declare -A renamed=()
+while read -r old new; do
+  [[ -z "$old" || "$old" == \#* ]] || renamed[$old]="$new"
+done < "$repo_root/scripts/dms-package-renames.txt"
 packages=()
 while IFS= read -r package; do
   [[ -n "$package" ]] || continue
