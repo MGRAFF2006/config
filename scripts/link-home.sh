@@ -58,6 +58,7 @@ links=(
   .local/bin/meshroom
   .local/share/applications/Meshroom.desktop
   .local/share/applications/nvim.desktop
+  .local/bin/davinci-resolve
   .local/share/applications/com.blackmagicdesign.resolve.desktop
   .config/hypr
   .config/wireplumber/wireplumber.conf.d/51-bt-hold-a2dp.conf
