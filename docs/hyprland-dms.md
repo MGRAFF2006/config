@@ -299,10 +299,9 @@ over a hand-edited password-only `greetd` or `dankshell`. It never edits
 `howdy-lock-2.1.patch`; with a password-only `dankshell` that patch stays
 inactive.
 
-Howdy needs a working `python-dlib`. Rebuild it against current libraries if
-its import fails after an upgrade. The PAM installer checks the import before
-changing authentication files; it no longer creates library ABI compatibility
-symlinks automatically. `fix-howdy-libjxl.sh` is a legacy, version-specific workaround.
+Howdy needs a working `python-dlib`. If its import fails after an upgrade,
+rebuild it against current libraries: `yay -S --rebuild python-dlib-git`. The
+PAM installer checks the import before changing authentication files.
 Verify face auth from a real session: `sudo howdy test`.
 
 Greeter: **greetd + DMS greeter**. Plasma stays selectable. Rollback DM: `dms greeter uninstall`.
