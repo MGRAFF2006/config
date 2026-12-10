@@ -105,6 +105,7 @@ signal-desktop
 
 # Media / Creative
 vlc
+spotify-launcher
 audacity
 gimp
 krita
