@@ -50,7 +50,9 @@ Package files are never modified.
 
 Since 2026-12-10 the laptop runs the upstream-maintained `dux-greeter-bin`
 2.1.2, so the 2.0.0 patch no longer applies and the greeter shows its packaged
-UI. Re-review the patch against 2.1.2 before restoring the two extensions.
+UI. The installer still sets up theme sync, the wrapper, greetd's command and
+the compositor files on 2.1.2; it only skips staging the patched UI. Re-review
+the patch against 2.1.2 before restoring the two extensions.
 
 After a native **full** greeter sync or replacing greetd's command, reapply this
 installer to retain the guarded renderer. Prefer profile-only sync for theme work.

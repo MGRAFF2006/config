@@ -12,8 +12,7 @@ zoom
 # trash → use trash-cli from pacman (common.txt), not the AUR 'trash' package
 wakatime
 balena-etcher
-# Gear Lever comes from Flathub (upstream's channel; the AUR package is orphaned):
-#   flatpak install --user flathub it.mijorus.gearlever
+# Gear Lever comes from Flathub; see flatpak-user.txt.
 youtubedownloader
 unityhub
 # Satisfactory Mod Manager runs as an AppImage managed by Gear Lever.
