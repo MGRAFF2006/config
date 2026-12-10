@@ -27,9 +27,9 @@ disable = [
 # plugins still update; read the step's output if something looks wrong.
 ignore_failures = ["dms_plugins"]
 
-# Ask for sudo once at the start and refresh it every 4 minutes, so the AUR
-# install at the end of long builds does not stop at a timed-out password
-# prompt. For the whole run, and up to the sudo timeout after it, anything
+# Ask for sudo at the start and refresh it every 4 minutes, so the AUR
+# install at the end of long builds usually does not stop at a timed-out
+# password prompt. For the whole run, and up to the sudo timeout after it, anything
 # started from this terminal can use sudo without a password: AUR build
 # scripts, npm install scripts, Neovim plugin build hooks, and anyone at the
 # unlocked computer.
