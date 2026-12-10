@@ -6,37 +6,46 @@
 #   pause: pause every playing player and remember which ones (possibly none).
 #   play:  resume the remembered players that are still paused; without a
 #          remembered pause, start the most recently active player.
+# Players are addressed by their exact D-Bus name: playerctl --player=firefox
+# would also match firefox.instance_2.
 set -euo pipefail
 state="${XDG_RUNTIME_DIR:?}/media-key-paused"
+prefix=org.mpris.MediaPlayer2.
+interface=org.mpris.MediaPlayer2.Player
 
 # One event at a time, so a quick Play cannot overtake a Pause in progress.
 exec 9> "$state.lock"
 flock 9
 
-players="$(playerctl --list-all 2>/dev/null || true)"
-# playerctl --player matches name prefixes; act only on exact current names.
-is_player() { [[ "$1" != playerctld ]] && grep -Fxq -- "$1" <<< "$players"; }
-status() { playerctl --player="$1" status 2>/dev/null || true; }
+players() {
+  busctl --user list --no-legend --acquired 2>/dev/null |
+    awk -v prefix="$prefix" 'index($1, prefix) == 1 && $1 != prefix "playerctld" { print $1 }'
+}
+status() {
+  busctl --user get-property "$1" /org/mpris/MediaPlayer2 "$interface" PlaybackStatus 2>/dev/null |
+    awk '{ gsub(/"/, "", $2); print $2 }'
+}
+send() { busctl --user call "$1" /org/mpris/MediaPlayer2 "$interface" "$2" >/dev/null 2>&1 || true; }
 
 case "${1:-}" in
   pause)
     playing=()
     while IFS= read -r player; do
-      is_player "$player" && [[ "$(status "$player")" == Playing ]] && playing+=("$player")
-    done <<< "$players"
+      [[ -n "$player" && "$(status "$player")" == Playing ]] && playing+=("$player")
+    done < <(players)
     # An empty record still marks the pause, so the next Play starts nothing.
     printf '%s\n' "${playing[@]}" > "$state"
     for player in "${playing[@]}"; do
-      playerctl --player="$player" pause || true
+      send "$player" Pause
     done
     ;;
   play)
     if [[ -e "$state" ]]; then
       mapfile -t paused < "$state"
-      rm -f -- "$state"
+      unlink "$state"
       for player in "${paused[@]}"; do
-        if [[ -n "$player" ]] && is_player "$player" && [[ "$(status "$player")" == Paused ]]; then
-          playerctl --player="$player" play || true
+        if [[ -n "$player" && "$(status "$player")" == Paused ]]; then
+          send "$player" Play
         fi
       done
     else
