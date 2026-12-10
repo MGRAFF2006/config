@@ -2,7 +2,9 @@
 
 ## System upgrades — verified 2026-12-10
 
-Upgrade with a plain `yay`; see [system upgrades](../../../docs/system-upgrade.md).
+Upgrade with a plain `yay` or with `topgrade`; see [system upgrades](../../../docs/system-upgrade.md).
+`topgrade-bin` 18.0.0 is installed; `~/.config/topgrade.toml` is a plain copy of
+`home/.config/topgrade.toml` until the local checkout is updated and relinked.
 `reflector.timer` is enabled with `system/reflector/reflector.conf`; the
 July mirrorlist is kept as `/etc/pacman.d/mirrorlist.2026-12-04.bak`.
 .NET 11 comes from the AUR (`dotnet-host-bin`, `dotnet-runtime-bin`,

@@ -75,6 +75,7 @@ links=(
   .local/bin/hyprland-dms-session .local/bin/wacom-cursor-restore
   .local/bin/dms-network-status .local/bin/nm-wifi-system-secret
   .local/share/wayland-sessions/hyprland-dms.desktop
+  .config/topgrade.toml
 )
 if [[ "$machine" == laptop ]]; then
   links+=(
