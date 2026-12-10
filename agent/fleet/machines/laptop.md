@@ -13,6 +13,13 @@ upgrade from 1.17.1 to 1.17.2, which needs .NET 11; the repository .NET 10
 runtime stays for `pinta`. Switch back to the
 repository packages once they ship .NET 11. `python-dlib-git` was rebuilt
 against libjxl 0.13 for face unlock.
+AUR sources were reviewed on 2026-12-10. The stale self-built DMS companions
+were replaced by the upstream-maintained `dux-search-bin`, `dux-calendar-bin`
+and `dux-greeter-bin`; `ausweisapp2` 2.4.0 by the official `ausweisapp`; the
+orphaned AUR `gearlever` by the Flathub user install. `superslicer-bin`,
+`satisfactory-mod-manager` (duplicate of its AppImage) and
+`goodnotes-electron` were removed. Synergy 3.6.2 stays until 3.9.1 is
+downloaded from the Symless account.
 
 ## Boot/storage protection — audited 2026-11-15
 
