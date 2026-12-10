@@ -2,8 +2,9 @@
 
 Upgrade with a plain `yay`. An AUR failure can stop the run before pacman has
 installed the official packages, so check whether that transaction finished. If
-it did not, upgrade the official packages on their own with `sudo pacman -Syu`,
-then fix the failing AUR package and run `yay` again.
+it did not, upgrade the official packages on their own with `sudo pacman -Syu`
+or skip the failing package with `yay -Syu --ignore=<name>`, then fix it and
+run `yay` again.
 
 Common AUR failures and their fixes:
 
@@ -14,7 +15,9 @@ Common AUR failures and their fixes:
   example `youtubedownloader` 1.17.2 and .NET 11): install the AUR `-bin`
   provider, or wait until the repositories ship it.
 - `IgnorePkg` holds, such as [pypdfium2](pypdfium2-hold.md), keep yay from
-  selecting a package for upgrade.
+  selecting a package for upgrade. yay installs AUR builds with `pacman -U`,
+  which ignores `IgnorePkg`, so a held AUR package can still be upgraded when
+  another AUR package requires a newer version of it.
 
 Stay at the terminal until the run ends: if the sudo credentials expire during
 long AUR builds, yay asks for the password again before installing them.
