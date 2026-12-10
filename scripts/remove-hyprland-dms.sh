@@ -13,23 +13,23 @@ manifest="$state_dir/hyprland-dms-packages.txt"
   exit 1
 }
 installed="$(pacman -Qq)"
-# A recorded package that an upgrade replaced (for example dms-shell by
-# dux-shell) is tracked through the installed package that declares Replaces.
-declare -A successors=()
-while read -r successor replaced; do
-  for old in $replaced; do
-    old="${old%%[<>=]*}"
-    successors[$old]+="$successor "
-  done
-done < <(LC_ALL=C pacman -Qi | awk -F' *: ' '/^Name /{name=$2} /^Replaces /{if ($2 != "None") print name, $2}')
+# Packages renamed upstream after older installs recorded them. An upgrade
+# replaces the old package with its successor, which then belongs to this setup.
+declare -A renamed=(
+  [dms-shell]=dux-shell
+  [dms-shell-hyprland]=dux-shell
+  [dsearch-bin]=dux-search-bin
+  [dankcalendar-bin]=dux-calendar-bin
+  [greetd-dms-greeter-bin]=dux-greeter-bin
+)
 packages=()
 while IFS= read -r package; do
   [[ -n "$package" ]] || continue
   [[ "$package" =~ ^[a-zA-Z0-9@._+:-]+$ ]] || { echo 'Invalid package record' >&2; exit 1; }
   if grep -Fxq "$package" <<< "$installed"; then
     packages+=("$package")
-  else
-    for successor in ${successors[$package]:-}; do packages+=("$successor"); done
+  elif [[ -n "${renamed[$package]:-}" ]] && grep -Fxq "${renamed[$package]}" <<< "$installed"; then
+    packages+=("${renamed[$package]}")
   fi
 done < "$manifest"
 if ((${#packages[@]})); then
