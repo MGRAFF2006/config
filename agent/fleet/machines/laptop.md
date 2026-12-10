@@ -1,17 +1,16 @@
 # Laptop
 
-## Resilient system upgrades — verified 2026-12-04
+## System upgrades — verified 2026-12-10
 
-Use `sysup` instead of a bare `yay`; see [system upgrades](../../../docs/system-upgrade.md).
+Upgrade with a plain `yay`; see [system upgrades](../../../docs/system-upgrade.md).
 `reflector.timer` is enabled with `system/reflector/reflector.conf`; the
-July mirrorlist is kept as `/etc/pacman.d/mirrorlist.2026-12-04.bak`. The
-pending official upgrades are installed (pacman logged 675 upgrades and 3 new
-installs), and the laptop has booted kernel 7.3.6.
-AUR packages were upgraded one at a time. `youtubedownloader` stays at 1.17.1:
-1.17.2 needs .NET 11, which conflicts with the repository .NET 10 that `pinta`
-uses, and the refused conflict removed nothing. The `ladybird` source build
-was stopped by an agent time limit during configuration. The local
-`20261101-2.1` build stays installed.
+July mirrorlist is kept as `/etc/pacman.d/mirrorlist.2026-12-04.bak`.
+.NET 11 comes from the AUR (`dotnet-host-bin`, `dotnet-runtime-bin`,
+`dotnet-sdk-bin`, `dotnet-targeting-pack-bin`) so `youtubedownloader` can
+upgrade from 1.17.1 to 1.17.2, which needs .NET 11; the repository .NET 10
+runtime stays for `pinta`. Switch back to the
+repository packages once they ship .NET 11. `python-dlib-git` was rebuilt
+against libjxl 0.13 for face unlock.
 
 ## Boot/storage protection — audited 2026-11-15
 
