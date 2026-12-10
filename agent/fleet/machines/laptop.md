@@ -6,8 +6,9 @@ Upgrade with a plain `yay`; see [system upgrades](../../../docs/system-upgrade.m
 `reflector.timer` is enabled with `system/reflector/reflector.conf`; the
 July mirrorlist is kept as `/etc/pacman.d/mirrorlist.2026-12-04.bak`.
 .NET 11 comes from the AUR (`dotnet-host-bin`, `dotnet-runtime-bin`,
-`dotnet-sdk-bin`, `dotnet-targeting-pack-bin`) for `youtubedownloader`
-1.17.2; the repository .NET 10 runtime stays for `pinta`. Switch back to the
+`dotnet-sdk-bin`, `dotnet-targeting-pack-bin`) so `youtubedownloader` can
+upgrade from 1.17.1 to 1.17.2, which needs .NET 11; the repository .NET 10
+runtime stays for `pinta`. Switch back to the
 repository packages once they ship .NET 11. `python-dlib-git` was rebuilt
 against libjxl 0.13 for face unlock.
 

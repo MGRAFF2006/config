@@ -1,7 +1,9 @@
 # System upgrades on Arch
 
-Upgrade with a plain `yay`. When an AUR package fails, the official packages
-from the same run are already installed; fix that package and run `yay` again.
+Upgrade with a plain `yay`. An AUR failure can stop the run before pacman has
+installed the official packages, so check whether that transaction finished. If
+it did not, upgrade the official packages on their own with `sudo pacman -Syu`,
+then fix the failing AUR package and run `yay` again.
 
 Common AUR failures and their fixes:
 
@@ -14,8 +16,11 @@ Common AUR failures and their fixes:
 - `IgnorePkg` holds, such as [pypdfium2](pypdfium2-hold.md), keep yay from
   selecting a package for upgrade.
 
-Stay at the terminal until the run ends: yay asks for sudo again before
-installing the AUR packages, and that prompt times out.
+Stay at the terminal until the run ends: if the sudo credentials expire during
+long AUR builds, yay asks for the password again before installing them.
+
+Homes linked before `sysup` was removed may still have a dangling
+`~/.local/bin/sysup` symlink; delete it with `rm ~/.local/bin/sysup`.
 
 ## Mirrors
 
