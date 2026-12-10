@@ -33,8 +33,13 @@ case "${1:-}" in
     while IFS= read -r player; do
       [[ -n "$player" && "$(status "$player")" == Playing ]] && playing+=("$player")
     done < <(players)
+    # Keep players recorded by an earlier Pause that no Play has consumed yet.
     # An empty record still marks the pause, so the next Play starts nothing.
-    printf '%s\n' "${playing[@]}" > "$state"
+    {
+      if [[ -e "$state" ]]; then cat -- "$state"; fi
+      printf '%s\n' "${playing[@]}"
+    } | awk 'NF && !seen[$0]++' > "$state.new"
+    mv -- "$state.new" "$state"
     for player in "${playing[@]}"; do
       send "$player" Pause
     done
