@@ -55,7 +55,7 @@ links=(
   .config/environment.d/alicevision.conf
   .config/starship.toml .config/fastfetch .config/nvim
   .config/alacritty/alacritty.toml .config/alacritty/nordic.toml
-  .local/bin/meshroom
+  .local/bin/meshroom .local/share/meshroom-sycl
   .local/share/applications/Meshroom.desktop
   .local/share/applications/nvim.desktop
   .local/share/applications/com.blackmagicdesign.resolve.desktop
