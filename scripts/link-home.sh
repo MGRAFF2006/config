@@ -74,7 +74,7 @@ links=(
   .local/bin/dms-greeter-theme-watch
   .config/systemd/user/wacom-cursor-restore.service
   .local/bin/hyprland-dms-session .local/bin/wacom-cursor-restore
-  .local/bin/dms-network-status .local/bin/nm-wifi-system-secret
+  .local/bin/dms-network-status .local/bin/nm-wifi-system-secret .local/bin/media-key
   .local/share/wayland-sessions/hyprland-dms.desktop
   .config/topgrade.toml
 )

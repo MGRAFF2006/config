@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Media Play/Pause for every MPRIS player, not just the one DMS considers active.
+# Headphones with ear detection (MOMENTUM 4) send a real Pause when taken off
+# and Play when put back on; keyboards send Play for their Play/Pause key.
+#   pause: pause every playing player and remember which ones.
+#   play:  resume the remembered players; without a remembered pause, toggle
+#          the active player like before (keyboard Play/Pause key).
+set -euo pipefail
+state="${XDG_RUNTIME_DIR:?}/media-key-paused"
+case "${1:-}" in
+  pause)
+    playing=()
+    while IFS= read -r player; do
+      [[ "$player" == playerctld ]] && continue
+      [[ "$(playerctl --player="$player" status 2>/dev/null)" == Playing ]] && playing+=("$player")
+    done < <(playerctl --list-all 2>/dev/null)
+    ((${#playing[@]})) || exit 0
+    printf '%s\n' "${playing[@]}" > "$state"
+    for player in "${playing[@]}"; do
+      playerctl --player="$player" pause || true
+    done
+    ;;
+  play)
+    if [[ -s "$state" ]]; then
+      mapfile -t paused < "$state"
+      rm -f -- "$state"
+      for player in "${paused[@]}"; do
+        playerctl --player="$player" play || true
+      done
+    else
+      dms ipc call mpris playPause
+    fi
+    ;;
+  *)
+    echo "Usage: media-key pause|play" >&2
+    exit 2
+    ;;
+esac

@@ -39,3 +39,10 @@ hl.bind("SUPER + SHIFT + period", hl.dsp.window.move({ monitor = "+1" }), {
 hl.bind("SUPER + CTRL + comma", hl.dsp.exec_cmd("dms ipc call settings focusOrToggle"), {
 	description = "DMS settings",
 })
+
+-- Pause every playing app (headphones taken off) and resume exactly those on
+-- Play; see ~/.local/bin/media-key. DMS's defaults only toggle one player.
+hl.unbind("XF86AudioPause")
+hl.bind("XF86AudioPause", hl.dsp.exec_cmd("/home/humunkulud/.local/bin/media-key pause"), { locked = true })
+hl.unbind("XF86AudioPlay")
+hl.bind("XF86AudioPlay", hl.dsp.exec_cmd("/home/humunkulud/.local/bin/media-key play"), { locked = true })
