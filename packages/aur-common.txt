@@ -35,5 +35,7 @@ t3code-bin
 github-desktop-bin
 linutil
 topgrade-bin
+# davinci-resolve-studio (AUR) needs Blackmagic's zip next to its PKGBUILD;
+# build it by hand, then link DaVinciResolve.desktop (XRT OpenCL workaround).
 # Synergy 3 is not in the AUR; install the Arch package from your Symless account
 # (https://symless.com/synergy/download) with pacman -U.

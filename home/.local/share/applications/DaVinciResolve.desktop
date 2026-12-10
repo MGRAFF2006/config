@@ -5,10 +5,12 @@ Name=DaVinci Resolve
 GenericName=DaVinci Resolve
 Comment=Revolutionary new tools for editing, visual effects, color correction and professional audio post production, all in a single application!
 Path=/opt/resolve/
-# Filters out the XRT OpenCL driver that crashes Resolve; see that script.
+# Overrides the AUR davinci-resolve-studio entry of the same name. The script
+# hides the XRT OpenCL driver that crashes Resolve; see that script.
 Exec=/home/humunkulud/.local/bin/davinci-resolve %u
 Terminal=false
 MimeType=application/x-resolveproj;
-Icon=/opt/resolve/graphics/DV_Resolve.png
+Icon=davinci-resolve
 StartupNotify=true
+StartupWMClass=resolve
 Name[en_US]=DaVinci Resolve
