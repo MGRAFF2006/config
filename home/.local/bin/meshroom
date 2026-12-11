@@ -13,6 +13,10 @@ export ALICEVISION_VOCTREE="${ALICEVISION_VOCTREE:-/usr/share/aliceVision/vlfeat
 jemalloc=/usr/lib/libjemalloc.so.2
 if [ -e "$jemalloc" ]; then
   export LD_PRELOAD="$jemalloc${LD_PRELOAD:+:$LD_PRELOAD}"
+  # With jemalloc's thread cache on, the Qt UI corrupts the heap and crashes
+  # (SIGSEGV in harfbuzz/jemalloc) or hangs, e.g. when upgrading CameraInit.
+  # Reproduced 3/3; with tcache:false 3/3 clean. Later MALLOC_CONF entries win.
+  export MALLOC_CONF="tcache:false${MALLOC_CONF:+,$MALLOC_CONF}"
 fi
 # DepthMap and DepthMapFilter use SYCL (AMD GPUs) instead of CUDA through
 # these shims; set ALICEVISION_DEPTHMAP_BACKEND=0 to use CUDA.
