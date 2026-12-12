@@ -151,7 +151,6 @@ html[data-rk-mode="standalone"] .rk { padding: 32px; }
   .rk .rk-metric dd { font-size: 21px; }
   .rk .rk-flow { flex-direction: column; gap: 26px; }
   .rk .rk-flow > li:not(:last-child)::after { content: "↓"; left: 12px; top: auto; right: auto; bottom: -24px; }
-  .rk .rk-line { height: 220px; }
   .rk .rk-timeline > li { grid-template-columns: 64px 1fr; gap: 12px; }
   .rk .rk-evidence { grid-template-columns: 80px 1fr; gap: 6px 10px; }
 }

@@ -25,11 +25,20 @@ class Fragment(HTMLParser):
         values = dict(attrs)
         if tag in {"script", "iframe", "link"} and (values.get("src") or values.get("href")):
             raise ValueError("External scripts, frames, and stylesheets are not part of an offline report.")
+        if tag in {"img", "source"} and "srcset" in values:
+            raise ValueError("Use one embedded image rather than srcset.")
+        resource_attributes = {
+            "image": ("href", "xlink:href"), "use": ("href", "xlink:href"),
+            "video": ("src", "poster"), "audio": ("src",), "source": ("src",),
+            "track": ("src",), "object": ("data",), "embed": ("src",),
+        }
+        for attribute in resource_attributes.get(tag, ()):
+            value = values.get(attribute)
+            if value and not value.startswith(("data:", "#")):
+                raise ValueError(f"Embed <{tag}> {attribute} as a data URI or local fragment.")
         raw = self.get_starttag_text()
         if tag == "img" and values.get("src"):
             src = values["src"]
-            if values.get("srcset"):
-                raise ValueError("Use one embedded image rather than srcset.")
             if not src.startswith("data:"):
                 if re.match(r"^[a-zA-Z][a-zA-Z0-9+.-]*:", src) or src.startswith("//"):
                     raise ValueError("Download remote images first; reports embed local image files.")
@@ -38,8 +47,12 @@ class Fragment(HTMLParser):
                 if mime not in {"image/png", "image/jpeg", "image/webp", "image/gif", "image/svg+xml"}:
                     raise ValueError(f"Unsupported image type: {src}")
                 data = base64.b64encode(path.read_bytes()).decode("ascii")
-                replacement = f'src="data:{mime};base64,{data}"'
-                raw = re.sub(r"(?<![\w:-])src\s*=\s*(?:\"[^\"]*\"|'[^']*'|[^\s>]+)", lambda _: replacement, raw, count=1, flags=re.IGNORECASE)
+                embedded = f"data:{mime};base64,{data}"
+                image_attrs = [(name, embedded if name == "src" else value) for name, value in attrs]
+                raw = "<img" + "".join(
+                    f' {name}="{escape(value, quote=True)}"' if value is not None else f" {name}"
+                    for name, value in image_attrs
+                ) + ">"
         self.parts.append(raw)
 
     def handle_startendtag(self, tag, attrs):

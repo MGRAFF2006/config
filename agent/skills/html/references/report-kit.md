@@ -23,9 +23,12 @@ working directory is the kit. Python's standard library is sufficient.
 
 The body is a **trusted authored HTML fragment**, without `html`, `head`, or
 `body` wrappers. Escape content taken from logs or other untrusted sources;
-the builder is a bundler, not an HTML sanitizer. It embeds local images relative
-to the body file and refuses remote image, script, frame, and stylesheet URLs.
-Custom CSS or JavaScript must be inline and must preserve the offline contract.
+the builder is a bundler, not an HTML sanitizer or a complete network-resource
+validator. It embeds local `img src` files relative to the body, rejects
+`srcset` and external script/frame/stylesheet elements, and requires SVG image
+and media resource attributes to use data URIs or local fragments. Custom CSS
+(including `url()` and `@import`) and JavaScript are not inspected for network
+access: keep them inline and self-contained, and check offline behavior.
 The default refuses to overwrite an existing output; use `--force` to rebuild it.
 
 `--mode standalone` gives the file a black canvas and document margins.
@@ -140,6 +143,7 @@ stylesheet or original report HTML was obtained.
 - [Investigation audit and event strips](https://www.youtube.com/watch?v=5BrgFY5jIn4).
 - [Cost audit and context comparison](https://www.youtube.com/watch?v=xq0eB8vxeqk).
 - [Compiler goals and an engineering plan](https://www.youtube.com/watch?v=HQlk9RGx2dk).
+- [Later compiler results and mobile benchmarks](https://www.youtube.com/watch?v=DkNUoPbqdQ4).
 
 The plan reference is light themed; reuse its information structure, not its
 palette. Public video stills were inspected via Homus; their timestamps are

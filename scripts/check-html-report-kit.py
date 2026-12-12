@@ -2,7 +2,7 @@
 """Verify report bundling, data integrity, and actual browser interactions."""
 
 import base64
-from html import unescape
+from html import escape, unescape
 import importlib.util
 import json
 from pathlib import Path
@@ -42,17 +42,25 @@ class ReportKitChecks(unittest.TestCase):
     def test_image_resolves_beside_body_and_preserves_other_attributes(self):
         png = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLbtAAAAABJRU5ErkJggg==")
         (self.directory / "evidence image.png").write_bytes(png)
-        self.body.write_text('<img data-src="retained" src="evidence image.png" alt="Observed &amp; verified">')
+        self.body.write_text('<img data-src="retained" alt="Observed &amp; verified; has src=fake.png inside" src="evidence image.png">')
         output = builder.build(self.body, "Evidence")
         self.assertIn('data-src="retained"', output)
         self.assertIn('src="data:image/png;base64,' + base64.b64encode(png).decode(), output)
-        self.assertIn('alt="Observed &amp; verified"', output)
+        self.assertIn('alt="Observed &amp; verified; has src=fake.png inside"', output)
+        parsed = builder.Fragment(self.body)
+        parsed.feed(output.split('<main class="rk">', 1)[1].split('</main>', 1)[0])
+        self.assertNotIn('src="evidence image.png"', "".join(parsed.parts))
 
     def test_offline_contract_and_fragment_boundary(self):
         for invalid in [
             '<img src="https://example.com/image.png">',
             '<script src="https://example.com/chart.js"></script>',
             '<link rel="stylesheet" href="theme.css">',
+            '<img srcset="https://example.com/image.png 1x">',
+            '<picture><source srcset="https://example.com/image.png"></picture>',
+            '<svg><image href="https://example.com/image.svg"></svg>',
+            '<video src="https://example.com/video.mp4"></video>',
+            '<object data="https://example.com/document.pdf"></object>',
             '<html><body>Wrong input</body></html>',
         ]:
             with self.subTest(invalid=invalid):
@@ -82,7 +90,7 @@ class ReportKitChecks(unittest.TestCase):
             self.skipTest("Chromium unavailable: browser behavior was not verified")
         self.body.write_text('''
 <h1>Report interaction checks</h1>
-<div data-rk-tabs="Views"><section data-rk-panel="Overview">Summary</section><section data-rk-panel="Evidence">Details</section></div>
+<div data-rk-tabs="Views"><section data-rk-panel="Overview">Summary</section><section id="evidence-anchor" data-rk-panel="Evidence">Details</section></div>
 <div class="rk-controls"><label>Search<input type="search" data-rk-filter="search-cases"></label></div>
 <div class="rk-scroll"><table id="search-cases" class="rk-table"><thead><tr><th>Case</th></tr></thead><tbody><tr><td>Cold reopen</td></tr><tr><td>Warm resume</td></tr></tbody></table></div>
 <table id="bars" data-rk-chart="bars"><thead><tr><th>Case</th><th data-series="neutral">Before</th><th data-series="2">After</th></tr></thead><tbody><tr><th>Reopen</th><td data-value="100">100 ms</td><td data-value="25">25 ms</td></tr></tbody></table>
@@ -93,15 +101,21 @@ class ReportKitChecks(unittest.TestCase):
 <div class="rk-scroll"><table class="rk-table" id="equal-bars" data-rk-chart="bars"><thead><tr><th>Case</th><th>A very long column heading that could distort the physical scale</th><th>After</th></tr></thead><tbody><tr><th>Equal values</th><td data-value="100">100</td><td data-value="100">100</td></tr></tbody></table></div>
 <table id="decimals" data-rk-chart="composition" data-total="0.3"><thead><tr><th>Part</th><th>Value</th></tr></thead><tbody><tr><th>A</th><td data-value="0.1">0.1</td></tr><tr><th>B</th><td data-value="0.2">0.2</td></tr></tbody></table>
 <table id="small-line" data-rk-chart="line" data-scale-max="0.004"><thead><tr><th>Stage</th><th>Duration</th></tr></thead><tbody><tr><th>A</th><td data-value="0.001">0.001</td></tr><tr><th>B</th><td data-value="0.004">0.004</td></tr></tbody></table>
+<div class="rk-scroll"><table class="rk-table" id="fraction-bars" data-rk-chart="bars"><thead><tr><th>Case</th><th>Duration</th></tr></thead><tbody><tr><th>A</th><td data-value="0.004">0.004 s</td></tr><tr><th>B</th><td data-value="0.002">0.002 s</td></tr></tbody></table></div>
+<table id="fraction-line" data-rk-chart="line"><thead><tr><th>Stage</th><th>Duration</th></tr></thead><tbody><tr><th>A</th><td data-value="0.002">0.002 s</td></tr><tr><th>B</th><td data-value="0.004">0.004 s</td></tr></tbody></table>
+<div class="rk-scroll"><table class="rk-table" id="date-line" data-rk-chart="line"><thead><tr><th>Month</th><th>Value</th></tr></thead><tbody>
+<tr><th>2026-01</th><td data-value="1">1</td></tr><tr><th>2026-02</th><td data-value="2">2</td></tr><tr><th>2026-03</th><td data-value="3">3</td></tr><tr><th>2026-04</th><td data-value="4">4</td></tr><tr><th>2026-05</th><td data-value="5">5</td></tr><tr><th>2026-06</th><td data-value="6">6</td></tr><tr><th>2026-07</th><td data-value="7">7</td></tr><tr><th>2026-08</th><td data-value="8">8</td></tr>
+</tbody></table></div>
 ''')
         probe = r'''
 <script>
 (async () => {
-  const checks = {};
+  const checks = {viewport: window.innerWidth === __RK_EXPECTED_WIDTH__};
   const tabs = [...document.querySelectorAll('[role=tab]')];
   tabs[0].focus();
   tabs[0].dispatchEvent(new KeyboardEvent('keydown', {key:'ArrowRight',bubbles:true}));
   checks.keyboardTab = tabs[1].getAttribute('aria-selected') === 'true' && document.activeElement === tabs[1] && document.querySelectorAll('[role=tabpanel]:not([hidden])').length === 1;
+  checks.existingAnchor = document.getElementById('evidence-anchor')?.getAttribute('role') === 'tabpanel';
   const input = document.querySelector('[data-rk-filter]');
   input.value = 'cold'; input.dispatchEvent(new Event('input'));
   checks.filter = document.querySelectorAll('#search-cases tbody tr:not([hidden])').length === 1 && document.querySelector('output').textContent === '1 of 2 rows';
@@ -114,6 +128,8 @@ class ReportKitChecks(unittest.TestCase):
   checks.exactValues = document.querySelector('#bars').textContent.includes('100 ms') && document.querySelector('#bars').textContent.includes('25 ms');
   const parts = document.querySelector('#parts').previousElementSibling;
   checks.denominator = parts.children.length === 3 && parts.getAttribute('aria-label').includes('Unallocated: 40 (40%)');
+  const partLegend = parts.previousElementSibling;
+  checks.compositionLabels = partLegend.classList.contains('rk-legend') && partLegend.querySelectorAll('.rk-swatch').length === 3 && partLegend.textContent.includes('A: 40 (40%)') && partLegend.textContent.includes('Unallocated: 40 (40%)');
   const line = document.querySelector('#lines').previousElementSibling;
   checks.missingBreaksLine = (line.querySelector('path').getAttribute('d').match(/M/g)||[]).length === 2 && line.querySelectorAll('circle').length === 2;
   checks.invalidTotal = document.querySelector('#invalid').previousElementSibling.textContent.includes('Composition total must') && document.querySelector('#invalid').textContent.includes('11');
@@ -124,18 +140,34 @@ class ReportKitChecks(unittest.TestCase):
   checks.fractionalTotal = decimalChart.classList.contains('rk-composition') && decimalChart.children.length === 2 && !decimalChart.getAttribute('aria-label').includes('Unallocated');
   const smallLabels = [...document.querySelector('#small-line').previousElementSibling.querySelectorAll('text')].slice(0,5).map(n => n.textContent);
   checks.smallAxisPrecision = new Set(smallLabels).size === 5 && smallLabels.includes('0.004');
+  const fractionBars = [...document.querySelectorAll('#fraction-bars .rk-bar')];
+  checks.fractionBarScale = fractionBars[0].style.getPropertyValue('--rk-bar-size') === '100%' && fractionBars[1].style.getPropertyValue('--rk-bar-size') === '50%';
+  const fractionLine = document.querySelector('#fraction-line').previousElementSibling;
+  checks.fractionLineScale = fractionLine.querySelector('text').textContent === '0.004';
   await document.fonts.ready;
+  const dateLabels = [...document.querySelector('#date-line').previousElementSibling.querySelectorAll('.rk-x-label')].map(n => n.getBoundingClientRect()).sort((a,b) => a.left-b.left);
+  checks.dateLabelsDoNotOverlap = dateLabels.length >= 2 && dateLabels.every((box,i) => i === 0 || box.left >= dateLabels[i-1].right + 1);
   checks.font = document.fonts.check('14px "Report Inter"');
   checks.noOverflow = document.documentElement.scrollWidth <= window.innerWidth;
-  const result = document.createElement('pre'); result.id='rk-test-result'; result.textContent=JSON.stringify(checks); document.body.append(result);
+  parent.postMessage({kind:'rk-check-result',checks}, '*');
 })();
 </script>'''
         document = builder.build(self.body, "Browser verification").replace("</body>", probe + "</body>")
-        target = self.directory / "browser.html"
-        target.write_text(document)
         for width in [390, 1280]:
+            target = self.directory / f"browser-{width}.html"
+            child = document.replace("__RK_EXPECTED_WIDTH__", str(width))
+            # Chromium can clamp top-level windows to 500px. An iframe supplies
+            # an exact layout viewport, which the probe also verifies.
+            target.write_text(
+                '<!doctype html><meta charset="utf-8"><script>'
+                "window.addEventListener('message', event => {if(event.data?.kind !== 'rk-check-result') return;"
+                "const result=document.createElement('pre');result.id='rk-test-result';"
+                "result.textContent=JSON.stringify(event.data.checks);document.body.append(result);});"
+                '</script><iframe style="border:0;width:' + str(width) + 'px;height:1000px" srcdoc="'
+                + escape(child, quote=True) + '"></iframe>'
+            )
             profile = self.directory / f"profile-{width}"
-            result = subprocess.run([chromium, "--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run", f"--user-data-dir={profile}", f"--window-size={width},1000", "--dump-dom", "--virtual-time-budget=3000", target.as_uri()], capture_output=True, text=True, timeout=30)
+            result = subprocess.run([chromium, "--headless", "--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage", "--no-first-run", f"--user-data-dir={profile}", "--window-size=1400,1100", "--dump-dom", "--virtual-time-budget=3000", target.as_uri()], capture_output=True, text=True, timeout=30)
             self.assertEqual(result.returncode, 0, result.stderr[-2000:])
             match = re.search(r'<pre id="rk-test-result">(.*?)</pre>', result.stdout, re.S)
             self.assertIsNotNone(match, "Browser verification did not finish")

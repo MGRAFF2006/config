@@ -25,7 +25,7 @@
       nav.setAttribute("role", "tablist");
       nav.setAttribute("aria-label", container.dataset.rkTabs || "Report views");
       const buttons = panels.map((panel, index) => {
-        const id = `rk-${rootIndex}-${groupIndex}-${index}`;
+        const id = panel.id || `rk-${rootIndex}-${groupIndex}-${index}`;
         const button = document.createElement("button");
         button.type = "button";
         button.id = `${id}-tab`;
@@ -101,7 +101,7 @@
         const declaredMax = numeric(table.getAttribute("data-scale-max"));
         if (declaredMax !== null && declaredMax <= 0) throw new Error("Declared scale must be positive.");
         if (declaredMax !== null && declaredMax < observedMax) throw new Error("Declared scale would clip chart values.");
-        const max = declaredMax ?? Math.max(observedMax, 1);
+        const max = declaredMax ?? (observedMax > 0 ? observedMax : 1);
         const kind = table.dataset.rkChart;
 
         if (kind === "bars") {
@@ -130,6 +130,8 @@
           const bar = document.createElement("div");
           bar.className = "rk-composition";
           bar.setAttribute("role", "img");
+          const legend = document.createElement("ul");
+          legend.className = "rk-legend";
           const labels = [];
           const append = (name, value, series) => {
             const segment = document.createElement("span");
@@ -138,11 +140,18 @@
             segment.title = `${name}: ${fmt(value)} (${fmt(value / total * 100)}%)`;
             labels.push(segment.title);
             bar.append(segment);
+            const item = document.createElement("li");
+            item.dataset.series = series;
+            const swatch = document.createElement("span");
+            swatch.className = "rk-swatch";
+            swatch.setAttribute("aria-hidden", "true");
+            item.append(swatch, segment.title);
+            legend.append(item);
           };
           rows.forEach((row, i) => append(row.cells[0].textContent.trim(), values[i][0], row.cells[0].dataset.series || String(i % 6 + 1)));
           if (total > sum) append("Unallocated", total - sum, "neutral");
           bar.setAttribute("aria-label", labels.join("; "));
-          table.before(bar);
+          table.before(legend, bar);
         } else if (kind === "line") {
           const unit = table.dataset.unit || "";
           const titleId = `rk-line-${rootIndex}-${chartIndex}`;
@@ -150,9 +159,9 @@
           const legend = document.createElement("ul");
           legend.className = "rk-legend";
           let previousWidth = 0;
-          const draw = () => {
+          const draw = (force = false) => {
             const width = Math.max(280, Math.min(960, table.parentElement.clientWidth || root.clientWidth));
-            if (width === previousWidth) return;
+            if (width === previousWidth && !force) return;
             previousWidth = width;
             const height = 240, left = 55, right = 28, top = 18, bottom = 38;
             const plotWidth = width - left - right, plotHeight = height - top - bottom;
@@ -167,10 +176,33 @@
             }
             svg.append(svgNode("text", { x: left, y: 10 }, unit));
             const x = (index) => left + (rows.length === 1 ? plotWidth / 2 : plotWidth * index / (rows.length - 1));
-            rows.forEach((row, i) => {
-              if (i !== 0 && i !== rows.length - 1 && i % Math.ceil(rows.length / 6) !== 0) return;
-              svg.append(svgNode("text", { x: x(i), y: height - 12, "text-anchor": i === 0 ? "start" : i === rows.length - 1 ? "end" : "middle" }, row.cells[0].textContent.trim()));
-            });
+            const measure = (node) => node.getComputedTextLength() || node.textContent.length * 6.5;
+            const label = (index, anchor) => {
+              const full = rows[index].cells[0].textContent.trim();
+              const node = svgNode("text", { x: x(index), y: height - 12, "text-anchor": anchor, class: "rk-x-label" }, full);
+              svg.append(node);
+              const budget = Math.max(24, plotWidth / 2 - 12);
+              let shortened = full;
+              while (measure(node) > budget && shortened.length > 1) {
+                shortened = shortened.slice(0, -1);
+                node.textContent = shortened + "…";
+              }
+              const length = measure(node);
+              node.append(svgNode("title", {}, full));
+              const start = x(index) - (anchor === "end" ? length : anchor === "middle" ? length / 2 : 0);
+              return { node, start, end: start + length };
+            };
+            const first = label(0, rows.length === 1 ? "middle" : "start");
+            if (rows.length > 1) {
+              const last = label(rows.length - 1, "end");
+              let previousEnd = first.end;
+              for (let i = 1; i < rows.length - 1; i++) {
+                if (i % Math.ceil(rows.length / 6) !== 0) continue;
+                const candidate = label(i, "middle");
+                if (candidate.start < previousEnd + 12 || candidate.end > last.start - 12) candidate.node.remove();
+                else previousEnd = candidate.end;
+              }
+            }
             headers.slice(1).forEach((header, j) => {
               const series = header.dataset.series || String(j % 6 + 1);
               const group = svgNode("g", { "data-series": series });
@@ -196,9 +228,10 @@
               legend.append(item);
             });
           };
-          draw();
           table.before(legend, svg);
-          if (typeof ResizeObserver !== "undefined") new ResizeObserver(draw).observe(table.parentElement);
+          draw();
+          if (typeof ResizeObserver !== "undefined") new ResizeObserver(() => draw()).observe(table.parentElement);
+          document.fonts.ready.then(() => draw(true));
         } else {
           throw new Error(`Unknown chart type: ${kind}`);
         }
