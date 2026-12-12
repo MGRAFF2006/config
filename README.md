@@ -53,8 +53,11 @@ Start with a working Arch installation, networking, a normal user, and sudo.
 Disk layout, bootloader installation, encryption, and restoring secrets remain
 outside this installer.
 
+Install Git to clone the repository and Python to preview SSH changes.
+Both the dry run and the installation need Python before package setup begins.
+
 ```bash
-sudo pacman -Syu --needed git
+sudo pacman -Syu --needed git python
 git clone https://github.com/MGRAFF2006/config ~/Documents/config
 cd ~/Documents/config
 bash scripts/install.sh laptop --dry-run
