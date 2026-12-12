@@ -1,0 +1,25 @@
+<header class="rk-header"><h1>How an agent builds a report</h1><p>A single shared design source, authored content, and an offline output file.</p></header>
+<section class="rk-section">
+  <h2>From the question to the artifact</h2>
+  <ol class="rk-flow">
+    <li data-series="1"><h3>Choose the form</h3><p>Use a plan, report, comparison, or explanation according to the reader’s question.</p></li>
+    <li data-series="2"><h3>Write the content</h3><p>Copy a body template and use the shared classes. Add real evidence and sources.</p></li>
+    <li data-series="3"><h3>Bundle</h3><p>The build script embeds the font, CSS, JavaScript, and local images.</p></li>
+    <li data-series="4"><h3>Inspect and share</h3><p>Check layout and controls. Deliver the standalone file or the transparent inline variant.</p></li>
+  </ol>
+</section>
+<section class="rk-section" data-rk-tabs="Report behavior">
+  <section data-rk-panel="With JavaScript"><h2>Progressive enhancement</h2><p>Tables become bars, line charts, or composition views. Search filters matching rows. Tabs allow related views to share space.</p></section>
+  <section data-rk-panel="Without JavaScript"><h2>The evidence still reads</h2><p>Headings, paragraphs, source tables, steps, and native disclosures remain available. Tab sections appear sequentially rather than disappearing.</p></section>
+  <section data-rk-panel="Extending the kit"><h2>Specialized explanations</h2><p>A Sankey diagram, trace replay, or architecture map can use a custom SVG or small script. Keep the shared tokens, labels, accessible alternative, and evidence footer.</p></section>
+</section>
+<section class="rk-section rk-panel">
+  <h2>Keep three things separate</h2>
+  <div class="rk-scroll"><table class="rk-table"><thead><tr><th scope="col">Layer</th><th scope="col">Owns</th><th scope="col">Changes when</th></tr></thead><tbody>
+    <tr><th scope="row">Shared assets</th><td>Typography, surfaces, spacing, series colors, common controls</td><td>The visual system is intentionally revised.</td></tr>
+    <tr><th scope="row">Authored body</th><td>Question, findings, measurements, explanations, source links</td><td>The subject or evidence changes.</td></tr>
+    <tr><th scope="row">Generated artifact</th><td>A portable snapshot of content and shared assets</td><td>The report is rebuilt.</td></tr>
+  </tbody></table></div>
+</section>
+<section class="rk-section rk-callout" data-tone="warning"><strong>A picture is not the underlying source</strong><p>A video still can establish appearance. It does not prove a private stylesheet or a measurement’s correctness. Keep the evidence limit visible.</p></section>
+<dl class="rk-evidence"><dt>Scope</dt><dd>This explains the actual bundled HTML report kit.</dd><dt>Portability</dt><dd>Generated files require no package installation, build server, network font, or chart library.</dd></dl>

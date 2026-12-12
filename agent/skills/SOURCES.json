@@ -35,7 +35,7 @@
         "html"
       ],
       "license": "MIT; skills/html/LICENSE",
-      "localAdaptations": "Personal monochrome default, scope selection and artifact verification."
+      "localAdaptations": "Shared black report kit with purposeful colors, offline bundled components and templates, scope selection, and artifact verification. Component implementation is local; inspected Theo reports inform the visual direction rather than supplying private source code."
     },
     {
       "id": "anthropic-frontend",
