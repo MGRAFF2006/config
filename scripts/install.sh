@@ -26,6 +26,12 @@ case "$machine" in
   *) echo "Unknown machine: $machine" >&2; exit 2 ;;
 esac
 
+# The linker uses Python even when it only previews SSH changes.
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "The SSH preview requires python3. Run 'sudo pacman -Syu --needed python' and retry." >&2
+  exit 1
+fi
+
 read_packages() {
   awk '{sub(/#.*/, ""); if (NF) print $1}' "$@" | sort -u
 }
