@@ -85,6 +85,8 @@ html[data-rk-mode="standalone"] .rk { padding: 32px; }
 .rk .rk-table th:first-child, .rk .rk-table td:first-child { padding-left: 0; }
 .rk .rk-table th:last-child, .rk .rk-table td:last-child { padding-right: 0; }
 .rk .rk-table tr:last-child > * { border-bottom: 0; }
+.rk .rk-table[data-rk-chart="bars"] { table-layout: fixed; }
+.rk .rk-table[data-rk-chart="bars"] :is(th,td):not(:first-child) { padding-inline: 12px; }
 .rk [data-series="1"] { --rk-series: var(--chart-1); }
 .rk [data-series="2"] { --rk-series: var(--chart-2); }
 .rk [data-series="3"] { --rk-series: var(--chart-3); }

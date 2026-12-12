@@ -14,7 +14,7 @@
     if (text !== undefined) node.textContent = text;
     return node;
   };
-  const fmt = (value) => new Intl.NumberFormat("en-GB", { maximumFractionDigits: 2 }).format(value);
+  const fmt = (value) => new Intl.NumberFormat("en-GB", { maximumSignificantDigits: 4 }).format(value);
 
   document.querySelectorAll(".rk").forEach((root, rootIndex) => {
     root.querySelectorAll("[data-rk-tabs]").forEach((container, groupIndex) => {
@@ -105,6 +105,7 @@
         const kind = table.dataset.rkChart;
 
         if (kind === "bars") {
+          table.style.minWidth = `${headers.length * 120}px`;
           rows.forEach((row, i) => [...row.cells].slice(1).forEach((cell, j) => {
             if (values[i][j] === null) return;
             cell.classList.add("rk-bar-cell");
@@ -121,8 +122,11 @@
         } else if (kind === "composition") {
           if (headers.length !== 2 || values.some((row) => row[0] === null)) throw new Error("Composition requires one numeric column and no missing values.");
           const sum = values.reduce((total, row) => total + row[0], 0);
-          const total = numeric(table.getAttribute("data-total")) ?? sum;
-          if (total <= 0 || total < sum) throw new Error("Composition total must be positive and cover every part.");
+          let total = numeric(table.getAttribute("data-total")) ?? sum;
+          const tolerance = Number.EPSILON * Math.max(sum, total) * Math.max(8, rows.length * 2);
+          if (!Number.isFinite(sum) || !Number.isFinite(total) || total <= 0 || sum - total > tolerance) throw new Error("Composition total must be positive and cover every part.");
+          // Sum rounding must not invent a missing part or reject a valid denominator.
+          if (Math.abs(total - sum) <= tolerance) total = sum;
           const bar = document.createElement("div");
           bar.className = "rk-composition";
           bar.setAttribute("role", "img");

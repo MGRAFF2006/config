@@ -90,6 +90,9 @@ class ReportKitChecks(unittest.TestCase):
 <table id="lines" data-rk-chart="line" data-unit="ms"><caption>Missing observations</caption><thead><tr><th>Stage</th><th>Duration</th></tr></thead><tbody><tr><th>A</th><td data-value="10">10</td></tr><tr><th>B</th><td>Not measured</td></tr><tr><th>C</th><td data-value="5">5</td></tr></tbody></table>
 <table id="invalid" data-rk-chart="composition" data-total="10"><thead><tr><th>Part</th><th>Value</th></tr></thead><tbody><tr><th>A</th><td data-value="11">11</td></tr></tbody></table>
 <table id="zero-scale" data-rk-chart="bars" data-scale-max="0"><thead><tr><th>Case</th><th>Value</th></tr></thead><tbody><tr><th>A</th><td data-value="0">0</td></tr></tbody></table>
+<div class="rk-scroll"><table class="rk-table" id="equal-bars" data-rk-chart="bars"><thead><tr><th>Case</th><th>A very long column heading that could distort the physical scale</th><th>After</th></tr></thead><tbody><tr><th>Equal values</th><td data-value="100">100</td><td data-value="100">100</td></tr></tbody></table></div>
+<table id="decimals" data-rk-chart="composition" data-total="0.3"><thead><tr><th>Part</th><th>Value</th></tr></thead><tbody><tr><th>A</th><td data-value="0.1">0.1</td></tr><tr><th>B</th><td data-value="0.2">0.2</td></tr></tbody></table>
+<table id="small-line" data-rk-chart="line" data-scale-max="0.004"><thead><tr><th>Stage</th><th>Duration</th></tr></thead><tbody><tr><th>A</th><td data-value="0.001">0.001</td></tr><tr><th>B</th><td data-value="0.004">0.004</td></tr></tbody></table>
 ''')
         probe = r'''
 <script>
@@ -115,6 +118,12 @@ class ReportKitChecks(unittest.TestCase):
   checks.missingBreaksLine = (line.querySelector('path').getAttribute('d').match(/M/g)||[]).length === 2 && line.querySelectorAll('circle').length === 2;
   checks.invalidTotal = document.querySelector('#invalid').previousElementSibling.textContent.includes('Composition total must') && document.querySelector('#invalid').textContent.includes('11');
   checks.zeroScale = document.querySelector('#zero-scale').previousElementSibling.textContent.includes('Declared scale must be positive');
+  const equalBars = [...document.querySelectorAll('#equal-bars .rk-bar')].map(n => n.getBoundingClientRect().width);
+  checks.physicalScale = equalBars.length === 2 && equalBars[0] > 0 && Math.abs(equalBars[0] - equalBars[1]) < 0.1;
+  const decimalChart = document.querySelector('#decimals').previousElementSibling;
+  checks.fractionalTotal = decimalChart.classList.contains('rk-composition') && decimalChart.children.length === 2 && !decimalChart.getAttribute('aria-label').includes('Unallocated');
+  const smallLabels = [...document.querySelector('#small-line').previousElementSibling.querySelectorAll('text')].slice(0,5).map(n => n.textContent);
+  checks.smallAxisPrecision = new Set(smallLabels).size === 5 && smallLabels.includes('0.004');
   await document.fonts.ready;
   checks.font = document.fonts.check('14px "Report Inter"');
   checks.noOverflow = document.documentElement.scrollWidth <= window.innerWidth;

@@ -1,6 +1,6 @@
 # Theo’s own report examples
 
-Corrected target, 2026-12-12. The earlier parent-directory Thariq/Anthropic collection is superseded as the wrong design reference. These eighteen original image files are visually inspected; none was recreated, cropped or recolored.
+Corrected target, 2026-12-12. The initial Thariq/Anthropic collection was the wrong design reference and is excluded from this kit. These eighteen original image files are visually inspected; none was recreated, cropped or recolored.
 
 ## Best starting points
 

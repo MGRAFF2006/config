@@ -2,7 +2,7 @@
   "date": "2026-12-12",
   "status": "corrected_reference_collection",
   "scope": "Theo’s own agent-produced reports demonstrated across six videos plus two original social posts; 18 representative images, not exhaustive channel review.",
-  "supersedes": "../manifest.json is the earlier Thariq/Anthropic reference collection, rejected by Mathis as the wrong target. Preserve those files as historical research, not a design reference.",
+  "supersedes": "The initial Thariq/Anthropic reference collection was rejected by Mathis as the wrong target and is excluded from this kit.",
   "assets": [
     {
       "file": "mobile-reopen-original.jpg",
