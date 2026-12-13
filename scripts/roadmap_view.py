@@ -82,7 +82,7 @@ _STYLE = """<style>
 #roadmap nav a {display:flex;align-items:center;justify-content:space-between;gap:6px;padding:12px;
   color:inherit;background:var(--card);border-top:2px solid var(--rk-series);font-size:13px;text-decoration:none}
 #roadmap nav a:hover,#roadmap li a:hover {text-decoration:underline}
-#roadmap nav b {color:var(--rk-series);font-size:19px}
+#roadmap nav b {flex:none;white-space:nowrap;color:var(--rk-series);font-size:19px}
 #roadmap h2 {scroll-margin:12px;margin:0}
 #roadmap small {color:var(--rk-series);margin-left:4px}
 #roadmap ul {list-style:none;padding:0}
