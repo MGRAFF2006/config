@@ -29,6 +29,33 @@ caches. Avoid broad builds on battery. Do not reboot/shut down a machine or
 change power management without an explicit request; avoid disrupting an
 active gaming/Sunshine session.
 
+## Administrative access
+
+Use the verified target’s established admin route for the specific operation.
+Keep editors, builds, dependency installation for the project and Git under
+the project owner. Do not start a whole agent session as root.
+
+- When the route is unclear, run [check-agent-sudo.py](../../scripts/check-agent-sudo.py)
+  on the target. It probes a harmless command without a password or cached
+  authorization. It changes no permissions. A successful probe confirms
+  that route for the probe only.
+- An existing `agent` session can use `sudo -n` directly. On homelab-dev
+  the existing administrator can run the system step as `agent` with
+  `sudo -n -u agent -- sudo -n` followed by the command and its arguments.
+- On enrolled machines such as the laptop, use the verified local
+  `agent-<host>` SSH alias for self-contained admin steps. Use the same
+  managed `ssh/agent-fleet.conf` with `ssh -F` if present, otherwise the
+  configured alias. Keep batch mode and strict host checks enabled.
+  Verify the destination is this machine and the login is `agent`.
+  Run only the intended `sudo -n` operation there. SSH has its own home
+  and working directory. Do not interpolate untrusted text into commands.
+- Where the agent route is unavailable, use existing authorized local sudo
+  non-interactively. Decide the route before making changes. Never repeat a
+  failed operation until its effects are known. Respect access denials and
+  runtime approval rules. If authentication is genuinely needed, use private
+  secret input. Never store a sudo password or relax access controls to avoid
+  a prompt. Verify the outcome and ownership of affected files.
+
 ## Handoff to the right computer
 
 When Mathis requests work on another computer, or the current thread is on the

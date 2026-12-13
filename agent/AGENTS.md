@@ -84,6 +84,12 @@ integration or any branch serving as a base for other work. Other history
 rewrites, hard resets, destroying unrelated work, reboots/shutdowns and
 power-management changes require explicit authorization. Prefer recoverable deletion.
 
+Use sudo when an authorized task needs it. Prefer the machine’s existing
+[agent account](workflows/environment.md#administrative-access) for system
+changes. Check non-interactive access before requesting a password.
+Keep ordinary project work under the project owner. Elevated access never
+expands the scope of the task.
+
 Use Bitwarden and existing authenticated clients. Accept credentials I choose
 to provide in chat for the requested task without demanding resubmission.
 Keep secrets, authentication state and raw transcripts out of Git and durable
