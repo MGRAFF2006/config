@@ -13,6 +13,8 @@ they do not grant broader permissions. Read them when their task applies.
   safeguard hard-to-reverse actions, and bring evidence for Mathis's decisions.
 - [Development](workflows/development.md): implementation, verification, and
   GitHub work and review history.
+- [Roadmap](workflows/development.md#roadmap) and [private snapshot](../docs/agent-roadmap.md):
+  keep GitHub work current and browse progress across owned repositories.
 - [Environment](workflows/environment.md): host selection, system work, long
   jobs, and native GUI isolation. [Fleet](fleet/README.md) holds machine records
   and operating procedures.

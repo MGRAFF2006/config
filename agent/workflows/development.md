@@ -79,6 +79,33 @@ research task does not automatically need its own branch or PR. Preserve
 consequential findings and decisions in the relevant issue or PR so someone can
 reconstruct the work without reading agent conversations.
 
+## Roadmap
+
+Use the project's GitHub records as the source of truth. In Mathis's own
+projects the lead maintains the items for its work. Follow the team's
+workflow and existing publication permissions elsewhere.
+
+- At start or resume, find the relevant issue and PR, check their actual
+  state and reuse them. A self-contained fix usually needs only a PR.
+  Use an issue for work that needs coordination, spans PRs or sessions, or
+  should survive the current PR. Capture impact, evidence and what done means.
+- Update the existing item as soon as the plan, a blocker or the outcome
+  materially changes. Edit the relevant text or status, preserving human
+  contributions and priorities. Avoid routine progress comments. Link related
+  PRs. Use an automatic closing reference only if merging completes the issue.
+- At handoff or completion, verify the record matches the outcome. Keep partial
+  work open, close completed issues after verification and report any failed
+  update. Do not silently drop commitments or pick up unrelated work.
+- Use project conventions first. On tracked issues without a status convention,
+  a standalone line such as `Roadmap: Now`, `Roadmap: Next` or `Roadmap: Later`
+  can express the agreed plan. Add `Roadmap: Blocked` while blocked and explain
+  what would unblock it. Clear obsolete markers when the facts change. A
+  stale flag is a prompt to check the facts, never proof that work is abandoned.
+
+The [private roadmap](../../docs/agent-roadmap.md) derives status from GitHub
+and flags inactivity. Refresh it on demand after meaningful changes on the
+host running the timer. No separate task list or periodic GitHub commentary.
+
 ## Disk and worktree hygiene
 
 T3 creates a worktree for each worktree thread and does not remove it later.

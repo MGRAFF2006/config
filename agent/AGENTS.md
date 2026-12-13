@@ -51,7 +51,13 @@ task's changes. Clean up after yourself: when work is merged, pushed or
 abandoned, remove the worktrees, containers, processes and build output you
 created. Keep shared hosts above 10 GiB and 10% free; see
 [disk hygiene](workflows/development.md#disk-and-worktree-hygiene).
-Use GitHub for substantive work and review history.
+Use GitHub for substantive work and review history. In my projects, keep
+the [roadmap](workflows/development.md#roadmap) current as you work. Update
+the relevant issue or PR when a decision, blocker or result changes what
+someone needs to know. Keep self-contained work in the PR and use issues
+for coordination or follow-ups. Preserve my priorities. A backlog entry
+alone does not authorize starting work.
+
 Attribute agent-authored GitHub posts and
 commits using actual identity/runtime metadata as specified in
 [development](workflows/development.md#agent-attribution).
