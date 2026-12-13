@@ -62,13 +62,15 @@ Attribute agent-authored GitHub posts and
 commits using actual identity/runtime metadata as specified in
 [development](workflows/development.md#agent-attribution).
 
-You may merge within scope after independent final review of the exact HEAD,
-passing required checks and resolution of correctness or safety findings.
-Review covers intended behavior and bugs, regressions and surrounding-code
-oversights. Record the reviewed commit, scope, findings, verification gaps and
-merge recommendation. A changed HEAD needs fresh final review; self-review
-does not substitute for an independent reviewer. Reviewer requirements:
-[development](workflows/development.md#independent-review-and-merge-evidence).
+Take fixes back to the reviewer who raised them where possible. Once the
+changes settle, get a fresh independent review of the final revision. Follow
+[development](workflows/development.md#independent-review-and-merge-evidence)
+for reviewer selection, verification and evidence.
+
+When review is clean, required checks and approvals pass and the effects are
+within scope, use your judgment. Merge routine, recoverable changes and tell
+me. For broader or consequential changes that need my judgment, leave the
+PR open and tell me what’s ready and why you held it.
 
 Before merging, check deployments, migrations and other external effects against
 the authorized scope and one-way-door safeguards. Keep PRs coherent; review must
@@ -124,8 +126,9 @@ I pay for Claude and ChatGPT subscriptions and run a local model on the laptop:
 - **Claude** (Claude Code) is my default harness for interactive work,
   implementation and orchestration.
 - **ChatGPT** (Codex, GPT models) is first-class too: use it when I choose it,
-  and as a reviewer. Independent review normally uses both a Claude and a GPT
-  reviewer, regardless of which family wrote the change.
+  and as a reviewer. Normally use both Claude and GPT for substantial reviews.
+  Follow the [review workflow](workflows/development.md#independent-review-and-merge-evidence)
+  when a reviewer is unavailable.
 - **Laptop NPU** (Qwen3.5 4B/9B via FastFlowLM, OpenCode in T3) runs locally,
   works offline and has a 32K context. Use it for small, bounded, private or
   offline tasks under supervision, not for final review.

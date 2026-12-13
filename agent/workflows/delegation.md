@@ -76,7 +76,7 @@ parent's provider and model unless the assignment gives a reason to change:
 | --- | --- |
 | Interactive work, implementation, coordination | The parent's model; at the top, Mathis's default (Claude flagship) |
 | Narrow searches, summaries, mechanical edits | A smaller model or lower effort from the same provider |
-| Independent code review | Two fresh agents, one Claude and one GPT, regardless of which family wrote the change; see [development](development.md#independent-review-and-merge-evidence) |
+| Independent code review | Normally Claude and GPT for substantial work. Reuse context for corrections and finish with a fresh reviewer. See [development](development.md#independent-review-and-merge-evidence) |
 | Small private or offline tasks with a short context | Laptop NPU |
 
 Mathis's explicit choice overrides this table. Size effort to the task: higher
@@ -84,7 +84,14 @@ reasoning for design, security and final review, lower for routine work.
 Laptop NPU agents run only while the laptop is awake and have a 32K context;
 give them self-contained inputs and verify their output locally. Do not send
 material Mathis kept local to a cloud model without Mathis's permission; PR review
-rules still apply to anything that becomes a PR. A usage limit or unavailable
-provider blocks that branch: report it through the tree rather than
-substituting a model. For a missing reviewer, see
-[development](development.md#independent-review-and-merge-evidence).
+rules still apply to anything that becomes a PR.
+
+Report provider limits and outages through the tree. For reviews, use the
+[review fallback](development.md#independent-review-and-merge-evidence).
+For other work, keep the chosen provider and report the blocked branch.
+
+When the runtime allows it, reply directly to the reviewer who found the
+problem. In T3, verify small fixes yourself. If a delegated recheck is
+needed, start a new review task with the finding, relevant changes, evidence
+and any objections. Keep the final independent review separate from a
+focused recheck.

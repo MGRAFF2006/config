@@ -192,9 +192,9 @@ When another change is a prerequisite, make it a lower PR in the stack and base
 the dependent PR on it. When follow-up work depends on the current change, stack
 it above. State the relationship, base, and merge order in each PR. Independent
 concerns need linked separate PRs without an invented dependency. Verify each
-layer against its declared base and the combined affected flow. After a base or
-HEAD changes, refresh the relevant checks and final review for the actual result
-being merged.
+layer against its declared base and the combined affected flow. If the base
+or HEAD changes, recheck affected behavior. Get final review on the actual
+result once the changes settle.
 
 Scope separation must not defer a correctness or safety requirement past the
 merge that needs it. An introduced regression belongs to fixing the current
@@ -247,31 +247,51 @@ on an image alone, distinguish reproduced failures from inferred risks, and appl
 the PR evidence guidance above. Review evidence should clarify the finding without
 expanding the PR's scope.
 
-Independent review normally uses two fresh reviewers from different cloud
-families: one Claude and one GPT (Codex), regardless of which family wrote the
-change. Each covers intended behavior and bugs or oversights; for substantial
-changes, give one of them an explicit bugs-and-oversights focus. Do not create
-a fixed reviewer hierarchy. One reviewer, preferably from the family that did
-not write the change, is enough only for trivial changes, such as typos or
-mechanical renames, or when Mathis asks for one. Re-checking small fixes to
-review findings may also use one reviewer; substantial revisions need both.
-If a provider is unavailable or at its usage limit, report it and do not
-substitute the other family: final review stays incomplete until that review
-is done or Mathis approves proceeding with one. A reviewer must not be
-the author of the changes they approve, even when another agent in the same
-work tree performs the review. Laptop NPU models do not perform final review.
+### Review in proportion to the change
 
-Record the exact reviewed commit, scope examined, concrete findings, verification
-performed, remaining gaps, and an explicit merge recommendation on the PR.
-Use evidence rather than numerical confidence as the merge gate. Classify
-findings by their effect on the scoped change: correctness or safety blockers,
-additional work for separate PRs, and optional suggestions. Respond with a fix,
-evidence explaining why a finding does not apply, or the linked additional PR
-and its dependency. A separate PR does not resolve a blocker until the required
-fix is integrated. Required checks and actionable correctness or safety findings
-must be resolved before merge; unknown or missing check results are not passes.
+- **Initial review.** Normally use independent Claude and GPT reviewers for
+  substantial work. Give them complementary angles. One independent reviewer
+  can cover a small, straightforward change. Authors cannot approve their
+  own work. Laptop NPU models do not perform final review.
+- **Corrections.** Test the fix and reply to the reviewer who raised the
+  finding when supported. Include the relevant diff, the original trigger
+  and the result. Focus on the fix and nearby behavior. Widen the review
+  when a change invalidates earlier conclusions. Follow the
+  [runtime rules](delegation.md#choose-providers-and-models) for rechecks.
+- **Final review.** After corrections, have one fresh independent reviewer
+  assess the complete PR against its base at the exact final HEAD. Give them
+  the goal and constraints so they can form their own judgment. A focused
+  recheck alone cannot clear the PR. If a fresh full review already passed
+  on the unchanged result, it counts. If the final review finds a blocker,
+  fix it and get a fresh review of the corrected result once it settles.
+  Avoid restarting both reviews after each edit.
 
-A changed HEAD needs fresh final review. Before merging, inspect automatic
-deployments, migrations, and other external effects; apply the root permissions
-and the [decision workflow](decisions.md). Approval of a code change does not
-silently authorize effects outside the task's scope.
+If a benign request was misunderstood, clarify it once. Respect refusals and
+usage limits. If a provider remains unavailable, report the gap. The lead may
+rely on one independent reviewer for low-risk work with a clear recovery path.
+For consequential changes, get a second independent perspective, using a
+different focus within the available family if needed. Avoid repeating a
+failed approach without new evidence. This fallback applies only to review
+and never waives required approvals or the independent final pass.
+
+### Decide whether to merge
+
+Record the reviewed commit, scope, findings and resolutions, verification,
+gaps and recommendation on the PR. Assess findings in good faith. Resolve
+correctness and safety problems, explain disagreements with evidence and
+keep optional work separate. A linked follow-up cannot clear a blocker.
+
+Check the final revision, required checks and approvals, deployments,
+migrations and other external effects against the [decision workflow](decisions.md).
+Proceed only after a clean independent final review, passing required checks,
+required approvals and resolution of correctness and safety findings. Confirm
+that HEAD and the reviewed result still match. If anything is missing, keep
+working or report the specific blocker. Missing results are never passes.
+
+When ready, judge the actual impact and recovery path. A narrow, tested fix
+with a straightforward rollback can merge autonomously within scope. Verify
+the merge and report the result. If broad impact, a hard-to-reverse effect
+or a judgment call warrants Mathis's decision, leave it open and send a
+short readiness note with the PR link, evidence and decision needed. Respect
+explicit holds, project rules and existing authorization. Keep monitoring
+until merge, closure or handoff.
