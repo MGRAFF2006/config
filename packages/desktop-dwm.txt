@@ -36,6 +36,8 @@ qjackctl
 # sunshine-bin via AUR
 
 # Other desktop tools
+goverlay
+pinta
 filezilla
 w3m
 imv

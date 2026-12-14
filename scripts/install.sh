@@ -32,7 +32,12 @@ read_packages() {
 for file in common "$native_profile" aur-common "aur-$machine"; do
   [[ -s "$repo_root/packages/$file.txt" ]] || { echo "Missing package list: $file.txt" >&2; exit 1; }
 done
-mapfile -t native < <(read_packages "$repo_root/packages/common.txt" "$repo_root/packages/$native_profile.txt")
+native_lists=("$repo_root/packages/common.txt" "$repo_root/packages/$native_profile.txt")
+if [[ "$machine" == laptop ]]; then
+  [[ -s "$repo_root/packages/hyprland-dms.txt" ]] || { echo "Missing Hyprland package list" >&2; exit 1; }
+  native_lists+=("$repo_root/packages/hyprland-dms.txt")
+fi
+mapfile -t native < <(read_packages "${native_lists[@]}")
 mapfile -t aur < <(read_packages "$repo_root/packages/aur-common.txt" "$repo_root/packages/aur-$machine.txt")
 mapfile -t flatpaks < <(read_packages "$repo_root/packages/flatpak-user.txt")
 if "$dry_run"; then
@@ -80,11 +85,11 @@ if [[ "$machine" == laptop ]]; then
   sudo systemctl enable --now power-profiles-daemon.service
 fi
 # Preserve an already selected display manager, including greetd.
-if [[ ! -e /etc/systemd/system/display-manager.service ]]; then
+if [[ "$machine" == desktop && ! -e /etc/systemd/system/display-manager.service ]]; then
   sudo systemctl enable sddm.service
 fi
 for group in docker libvirt; do
-  if ! id -nG | tr ' ' '\n' | grep -qx "$group"; then
+  if ! grep -Fxq "$group" < <(id -nG | tr ' ' '\n'); then
     sudo usermod -aG "$group" "$(id -un)"
   fi
 done
@@ -103,7 +108,7 @@ Next steps:
   to preview exclusions, then add --apply to migrate existing shares with a backup.
   Do not separately sync ~/.config/nvim or ~/.config/alacritty (symlinked config).
 - Start nvim to install its plugins. Restore credentials from Bitwarden locally.
-- Review firewall rules before enabling ufw. Hyprland/DMS has a separate installer.
+- Review firewall rules before enabling ufw. For laptop login setup, review scripts/install-hyprland-dms.sh laptop --with-greeter.
 - Desktop: restore the custom DWM checkout and its scripts before starting X.
 DONE
 if "$skip_aur"; then echo 'AUR installation was skipped; AUR applications still need to be installed.'; fi

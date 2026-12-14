@@ -1,7 +1,9 @@
-# Hyprland + Dank Material Shell (trial)
+# Hyprland + Dank Material Shell
 
-Additive Wayland session on top of existing Plasma (laptop) and DWM (desktop).
-Nothing is removed; log out and pick **Plasma** / use `startx` anytime.
+Hyprland and DMS are the laptop desktop. The laptop retains Dolphin, Ark,
+Konsole, KWallet and the KDE Qt theme. The theme pulls in Plasma Workspace
+through the KDE portal. Keep those dependencies until another Qt theme is tested.
+The desktop machine can still use DWM.
 
 ## Status
 
@@ -49,7 +51,7 @@ bash scripts/install-hyprland-dms.sh laptop
 ```
 
 Then **fully log out** (Leave → Log out — not Lock, not Switch user).
-At your existing login manager pick **Hyprland**. Plasma stays listed.
+At your existing login manager pick **Hyprland**. The managed DMS greeter hides Plasma.
 The default installer does not switch display managers or modify PAM.
 The `--with-greeter` option installs the managed laptop PAM and greetd files;
 review them before enabling greetd or disabling the current display manager.
@@ -158,8 +160,7 @@ that patching it will affect the running shell.
 Zen consumes DMS's generated `~/.config/DankMaterialShell/zen.css` through its
 default profile. The managed `user.js` keeps native Wayland/GPU defaults while
 reducing session restore work and enabling DNS, connection, and link/page
-prefetching. Nautilus is the graphical file manager, follows DMS's generated GTK
-palette, and opens with `Super+E`. Dolphin remains available in Plasma. Reapply
+prefetching. Dolphin uses the DMS-generated Qt palette and opens with `Super+E`. Reapply
 profile/default-app integration with:
 
 ```bash
@@ -304,7 +305,7 @@ rebuild it against current libraries: `yay -S --rebuild python-dlib-git`. The
 PAM installer checks the import before changing authentication files.
 Verify face auth from a real session: `sudo howdy test`.
 
-Greeter: **greetd + DMS greeter**. Plasma stays selectable. Rollback DM: `dms greeter uninstall`.
+The laptop uses **greetd + DMS greeter**. The greeter setup keeps the distribution session files intact.
 
 For an existing greeter whose colors, wallpaper or controls stopped matching the
 desktop, use `python3 scripts/install-dms-greeter-theme.py --apply`. This repair
@@ -317,7 +318,11 @@ DWM-style extras: [`home/.config/hypr/dms/binds-user.lua`](../home/.config/hypr/
 
 ## Rollback
 
-**Soft (keep packages):** log out → choose **Plasma** at the greeter.
+To restore Plasma on the laptop, reinstall `plasma-meta` and any required extras
+first. Verify the Plasma session files and remove the managed override at
+`/usr/local/share/wayland-sessions/plasma.desktop`. Reapplying the laptop
+greeter setup hides it again. Keep Hyprland and greetd until a replacement
+session has been tested. The desktop can still start DWM.
 
 **Package rollback:** first log into Plasma/DWM, then preview and remove only
 packages introduced by the optional-session installer:
@@ -336,8 +341,7 @@ Hyprland session or an active/enabled greetd login manager. Restore the fallback
 login manager and review `/etc/pam.d/*.backup-*` before removing a managed greeter.
 
 Installations made before package recording have no trustworthy removal list;
-the remover deliberately requires manual package selection in that case. A soft
-rollback by selecting Plasma/DWM works without any package removal.
+the remover deliberately requires manual package selection in that case.
 
 ## Promote to desktop (later)
 

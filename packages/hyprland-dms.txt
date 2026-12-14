@@ -1,12 +1,6 @@
-# Optional Hyprland + Dank Material Shell stack (additive)
-# Does NOT replace KDE (laptop) or DWM (desktop). Install alongside, pick session in SDDM / startx.
-#
-# Install:  sudo pacman -S --needed - < packages/hyprland-dms.txt
-# Remove:   ~/Documents/config/scripts/remove-hyprland-dms.sh
-#
-# Start DMS from Hyprland autostart only (exec-once / hl.on) — do NOT
-# `systemctl --user enable dms` while Plasma remains a daily session,
-# or DMS would also start under KDE.
+# Hyprland and Dank Material Shell for the laptop and optional desktop session.
+# Hyprland starts DMS directly. Keep generic user-service autostart disabled.
+# See docs/hyprland-dms.md before changing the laptop login session.
 
 # Compositor
 hyprland
@@ -34,8 +28,8 @@ slurp
 hyprshot
 wl-clipboard
 
-# Modern GTK4 file manager (Super+E, themed by DMS)
-nautilus
+# File manager and previews for Super+E
+dolphin
 papirus-icon-theme
 catfish
 gvfs-mtp
