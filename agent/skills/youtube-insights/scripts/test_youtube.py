@@ -38,6 +38,10 @@ class YouTubeTest(unittest.TestCase):
                   for ms in (500, 1500, 3000)]
         self.assertEqual(list(caption_rows(events, 2, 3)), ["[00:00:01] word 1500"])
 
+    def test_unusable_caption_timing(self):
+        with self.assertRaisesRegex(ValueError, "timing"):
+            list(caption_rows([{"segs": [{"utf8": "missing timestamp"}]}], 0, 10))
+
     def test_language_and_provenance(self):
         def track(url):
             return [{"ext": "json3", "url": url}]

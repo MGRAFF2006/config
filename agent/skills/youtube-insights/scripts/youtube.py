@@ -87,6 +87,8 @@ def tracks(info, language):
 
 def caption_rows(events, start, end):
     for event in events:
+        if not isinstance(event, dict) or not isinstance(event.get("tStartMs"), (int, float)):
+            raise ValueError("Unreadable caption timing. Request subtitles or a clip.")
         ms = event["tStartMs"]
         if ms >= end * 1000 or ms + max(1, event.get("dDurationMs", 0)) <= start * 1000:
             continue
@@ -122,6 +124,8 @@ def captions(ydl, info, language, start, end):
 def frame(info, at, output):
     if output.exists():
         raise ValueError("Choose a new JPEG path.")
+    if not output.parent.is_dir():
+        raise ValueError("Choose an existing temporary directory for the JPEG.")
     # A direct stream may be unavailable even when the HLS stream works.
     for protocol in ("https", "m3u8_native"):
         formats = [f for f in info.get("formats") or [] if f["protocol"] == protocol
@@ -129,14 +133,18 @@ def frame(info, at, output):
         if not formats:
             continue
         stream = min(formats, key=lambda f: abs(f["height"] - 720))
+        agent = (stream.get("http_headers") or {}).get("User-Agent")
+        headers = ["-user_agent", agent] if agent else []
         try:
             result = subprocess.run([
                 "ffmpeg", "-nostdin", "-loglevel", "error", "-ss", str(at),
-                "-user_agent", stream["http_headers"]["User-Agent"], "-i", stream["url"],
+                *headers, "-i", stream["url"],
                 "-frames:v", "1", "-f", "image2pipe", "-vcodec", "mjpeg", "pipe:1",
             ], capture_output=True, timeout=30)
         except subprocess.TimeoutExpired:
             continue
+        except FileNotFoundError:
+            raise ValueError("Frames require FFmpeg. Use captions or request a screenshot.") from None
         if result.returncode == 0 and result.stdout:
             with output.open("xb") as file:
                 file.write(result.stdout)
@@ -171,8 +179,8 @@ def main():
             info = ydl.extract_info(url, download=False)
         except yt_dlp.utils.DownloadError:
             sys.exit("Could not read public YouTube data. Check access or request a clip.")
-        if info.get("is_live") or not info.get("duration"):
-            raise ValueError("Expected a recording with a known duration.")
+        if not info or not info.get("duration") or info.get("is_live"):
+            raise ValueError("Recording unavailable, live or missing duration. Request a clip.")
         duration = int(info["duration"])
         focus = args.start if args.start is not None else marker
         if focus is not None and focus >= duration:
