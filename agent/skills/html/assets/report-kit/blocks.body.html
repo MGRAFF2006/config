@@ -1,0 +1,74 @@
+<header class="rk-header">
+  <h1>One visual language. Different ways to explain.</h1>
+  <p>Reusable building blocks for Mathis’s agent plans, reports, comparisons, and explanations. The theme stays fixed; the question determines the structure.</p>
+</header>
+<section class="rk-callout" data-tone="info"><strong>Start with the finding</strong><p>A useful report connects its outcome to evidence. Add only the structure needed to make that connection clear.</p></section>
+
+<section class="rk-section" data-rk-tabs="Building block examples">
+  <section data-rk-panel="Results">
+    <dl class="rk-metrics">
+      <div class="rk-metric"><dt>Inspected reference images</dt><dd>18<small>Original image bytes retained</small></dd></div>
+      <div class="rk-metric"><dt>Video sources</dt><dd>6<small>Mirror-reported timestamps</small></dd></div>
+      <div class="rk-metric"><dt>Original Theo posts</dt><dd>2<small>Published report screenshots</small></dd></div>
+    </dl>
+    <section class="rk-section rk-panel">
+      <h2>Before / after, with one shared scale</h2>
+      <div class="rk-scroll"><table class="rk-table" data-rk-chart="bars" data-unit="ms" data-scale-max="2400">
+        <caption>Cold reopen in ms, from Theo’s published mobile report. Reference data; not a benchmark of Mathis’s projects.</caption>
+        <thead><tr><th scope="col">Platform</th><th scope="col" data-series="neutral">Before</th><th scope="col" data-series="2">After</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">iPhone 17 Pro</th><td data-value="758">758 ms</td><td data-value="218">218 ms</td></tr>
+          <tr><th scope="row">iPad Pro 13″</th><td data-value="2203">2,203 ms</td><td data-value="368">368 ms</td></tr>
+          <tr><th scope="row">Android 16 Fold</th><td data-value="1802">1,802 ms</td><td data-value="797">797 ms</td></tr>
+        </tbody>
+      </table></div>
+    </section>
+    <div class="rk-section rk-grid">
+      <article class="rk-panel"><h2>Explain what drove the result</h2><p>The evidence belongs next to the interpretation. Explain which changes matter and keep limitations visible.</p></article>
+      <article class="rk-panel"><h2>Separate unknown from failed</h2><p><span class="rk-status" data-tone="warning">Not verified here</span></p><p>The reference measurements were published by Theo. They have not been independently rerun for this kit.</p></article>
+    </div>
+    <details><summary>Line and composition views</summary>
+      <section class="rk-section"><h3>The same endpoints as coordinated series</h3>
+        <div class="rk-scroll"><table class="rk-table" data-rk-chart="line" data-unit="ms" data-scale-max="2400">
+          <caption>Published cold-reopen endpoints, not intermediate measurement waves.</caption>
+          <thead><tr><th>Revision</th><th data-series="1">iPhone</th><th data-series="2">iPad</th><th data-series="3">Android</th></tr></thead>
+          <tbody><tr><th scope="row">Baseline</th><td data-value="758">758 ms</td><td data-value="2203">2,203 ms</td><td data-value="1802">1,802 ms</td></tr><tr><th scope="row">Changed</th><td data-value="218">218 ms</td><td data-value="368">368 ms</td><td data-value="797">797 ms</td></tr></tbody>
+        </table></div>
+      </section>
+      <section class="rk-section"><h3>What makes up the reference collection?</h3>
+        <div class="rk-scroll"><table class="rk-table" data-rk-chart="composition" data-total="18">
+          <caption>Image provenance. The denominator is all 18 collected references.</caption>
+          <thead><tr><th>Evidence type</th><th>Images</th></tr></thead>
+          <tbody><tr><th scope="row" data-series="1">Published post images</th><td data-value="2">2</td></tr><tr><th scope="row" data-series="2">Mirrored video stills</th><td data-value="16">16</td></tr></tbody>
+        </table></div>
+      </section>
+    </details>
+  </section>
+  <section data-rk-panel="Plans">
+    <h2>Show sequence, dependencies, and acceptance</h2>
+    <ol class="rk-steps rk-section">
+      <li><h3>Understand the question</h3><p>Identify what the reader needs to decide or understand before choosing a component.</p></li>
+      <li><h3>Collect evidence</h3><p>Separate observations from interpretation and name missing coverage.</p></li>
+      <li><h3>Build and verify</h3><p>Assemble the appropriate components and check the resulting document.</p></li>
+    </ol>
+    <section class="rk-section rk-panel"><h3>Acceptance criteria</h3><ul><li>The intended outcome is clear.</li><li>Dependencies and unresolved decisions are explicit.</li><li>Completion has a concrete check.</li></ul></section>
+  </section>
+  <section data-rk-panel="Explanations">
+    <h2>Make the relationship visible</h2>
+    <ol class="rk-flow rk-section"><li data-series="1"><h3>Question</h3><p>What should the reader understand?</p></li><li data-series="2"><h3>Evidence</h3><p>What observations support the answer?</p></li><li data-series="3"><h3>Interpretation</h3><p>How does the evidence lead to the conclusion?</p></li></ol>
+    <section class="rk-section"><h3>Event sequence</h3><ol class="rk-timeline"><li><time datetime="2026-12-12">2026-12-12</time><div><strong>Reference target corrected.</strong><p>The requested examples are Theo’s own reports.</p></div></li><li><time datetime="2026-12-12">2026-12-12</time><div><strong>Shared kit requested.</strong><p>The component work moves into the current step.</p></div></li></ol></section>
+  </section>
+  <section data-rk-panel="Comparisons">
+    <h2>Align what the reader needs to compare</h2>
+    <div class="rk-controls rk-section"><label>Find a component<input type="search" data-rk-filter="component-choices" placeholder="For example: exact values"></label></div>
+    <div class="rk-scroll"><table class="rk-table" id="component-choices"><thead><tr><th>Need</th><th>Use</th><th>Keep visible</th></tr></thead><tbody>
+      <tr><th scope="row">Exact values</th><td>Table or bars</td><td>Units, scope, and source</td></tr>
+      <tr><th scope="row">Part of a total</th><td>Composition</td><td>Denominator and missing coverage</td></tr>
+      <tr><th scope="row">Change across stages</th><td>Line chart</td><td>Ordered categories and gaps</td></tr>
+      <tr><th scope="row">Work sequence</th><td>Steps or timeline</td><td>Dependencies and acceptance</td></tr>
+      <tr><th scope="row">Concept or process</th><td>Flow and explanation</td><td>Labels and causal relationships</td></tr>
+    </tbody></table></div>
+  </section>
+</section>
+
+<dl class="rk-evidence"><dt>References</dt><dd>Theo’s own reports; 18 inspected images from six videos and two posts.</dd><dt>Example data</dt><dd><a href="https://x.com/theo/status/2128344768203927826">Theo’s mobile report</a>. Values are attributed reference data, not local measurements.</dd><dt>Reuse</dt><dd>Copy a body template, replace its content, and bundle it with the shared assets. No network dependencies.</dd></dl>

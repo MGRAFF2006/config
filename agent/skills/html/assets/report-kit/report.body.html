@@ -1,0 +1,27 @@
+<header class="rk-header">
+  <h1>Mobile reopen: results with evidence</h1>
+  <p>Report template using reference values from Theo’s published Mobile Reopen Overhaul report. These are his measurements, not measurements of Mathis’s projects.</p>
+</header>
+<dl class="rk-metrics">
+  <div class="rk-metric" data-tone="success"><dt>iPhone cold reopen</dt><dd>218 ms<small>Published baseline: 758 ms</small></dd></div>
+  <div class="rk-metric" data-tone="success"><dt>iPad cold reopen</dt><dd>368 ms<small>Published baseline: 2,203 ms</small></dd></div>
+  <div class="rk-metric" data-tone="success"><dt>Android cold reopen</dt><dd>797 ms<small>Published baseline: 1,802 ms</small></dd></div>
+</dl>
+<section class="rk-section rk-panel">
+  <h2>Before and after</h2>
+  <div class="rk-scroll"><table class="rk-table" data-rk-chart="bars" data-unit="ms">
+    <caption>Cold reopen in milliseconds. One zero-based scale covers all six values.</caption>
+    <thead><tr><th scope="col">Platform</th><th scope="col" data-series="neutral">Before</th><th scope="col" data-series="2">After</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">iPhone 17 Pro</th><td data-value="758">758 ms</td><td data-value="218">218 ms</td></tr>
+      <tr><th scope="row">iPad Pro 13″</th><td data-value="2203">2,203 ms</td><td data-value="368">368 ms</td></tr>
+      <tr><th scope="row">Android 16 Fold</th><td data-value="1802">1,802 ms</td><td data-value="797">797 ms</td></tr>
+    </tbody>
+  </table></div>
+</section>
+<section class="rk-section rk-grid">
+  <article class="rk-panel"><h2>What changed</h2><p>The published report links the gains to warm-resume handling, early socket setup and pipelined sync, Android network warmup, and changes to boot, routing, and rendering.</p></article>
+  <article class="rk-panel"><h2>What the comparison means</h2><p>The source describes matched release A/B medians. These figures compare one particular baseline and revision under its stated conditions; they do not establish results on other projects.</p></article>
+</section>
+<details><summary>Measurement conditions and source</summary><p>Theo’s report describes medians from alternating paired runs, named revisions, device-specific cases, and proxy conditions. Consult the original for uncertainty intervals and the full warm-resume data.</p><p><a href="https://x.com/theo/status/2128344768203927826">Theo’s post</a> · <a href="https://pbs.twimg.com/media/HYlmSZUaEAAzNFC.jpg?name=orig">Original report image</a></p></details>
+<dl class="rk-evidence"><dt>Data</dt><dd>Transcribed from Theo’s published report image; no benchmarks were rerun here.</dd><dt>Template use</dt><dd>Replace the measurements, explanations, conditions, and sources together when adapting this report.</dd></dl>

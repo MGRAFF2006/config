@@ -1,7 +1,7 @@
 interface:
   display_name: "HTML"
-  short_description: "Create standalone HTML plans, reports, and tools"
-  default_prompt: "Use $html to create a self-contained HTML artifact from this brief, following my dark black-and-white default with color where useful."
+  short_description: "Embed focused visuals or build requested HTML documents"
+  default_prompt: "Use $html and my shared black report kit. Embed just the useful visual in chat or link a full HTML document when I request one."
 
 policy:
   allow_implicit_invocation: true

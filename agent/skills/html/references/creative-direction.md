@@ -2,6 +2,11 @@
 
 Read this when the user or project has not already supplied a complete visual direction.
 
+Routine plans, reports, comparisons, and explainers already have a direction:
+use the shared [report kit](report-kit.md). Its consistent appearance is an
+explicit preference, not a template reflex to correct. The guidance below
+applies when the brief calls for a separate, bespoke visual direction.
+
 Operate like a small design studio with range, not a template engine with a favorite costume. Every artifact should feel designed for this commission. A planning memo, systems map, product demo, and launch deck can all show equal care without sharing a palette, typeface, silhouette, or amount of drama.
 
 ## Find the direction inside the brief
