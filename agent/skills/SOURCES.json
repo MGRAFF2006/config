@@ -165,7 +165,7 @@
     },
     "youtube-insights": {
       "origin": "personal",
-      "basis": "Read public YouTube captions and selected frames for timestamped, project-specific analysis."
+      "basis": "Read public YouTube captions, sample frames and save MP4 clips or recordings for timestamped analysis."
     }
   },
   "adaptationReferences": [

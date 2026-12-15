@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Read time-coded YouTube captions or sample one frame from a public recording."""
+"""Read captions or save a frame, clip or recording from public YouTube videos."""
 
 import argparse
 import json
 import logging
+import os
+from tempfile import TemporaryDirectory
 from pathlib import Path
 import re
 import subprocess
 import sys
+from tempfile import TemporaryDirectory
 from urllib.parse import parse_qs, urlsplit
 
 
@@ -46,6 +49,7 @@ def video_link(url):
 
 
 def timestamp(t):
+    t = int(t)
     return f"{t // 3600:02}:{t // 60 % 60:02}:{t % 60:02}"
 
 
@@ -153,17 +157,86 @@ def frame(info, at, output):
     raise ValueError("Could not read the frame. Check the time or request a screenshot.")
 
 
+# Prefer a single stream. Many newer recordings only offer separate tracks.
+VIDEO_FORMAT = ("best[height<=720]/bestvideo[height<=720]+bestaudio/"
+                "best[height<=1080]/bestvideo[height<=1080]+bestaudio/"
+                "bestvideo[height<=1080]")
+
+
+def save_video(info, start, end, output):
+    if output.suffix.lower() != ".mp4" or not output.parent.is_dir():
+        raise ValueError("Choose an MP4 path in an existing directory.")
+    if os.path.lexists(output):
+        raise ValueError("Choose a new MP4 path.")
+    streams = info.get("requested_formats") or [info]
+    if not all(s.get("url") and not s.get("has_drm") for s in streams):
+        raise ValueError("No usable public video stream. Try captions or a supplied clip.")
+    args = ["ffmpeg", "-nostdin", "-loglevel", "error", "-xerror"]
+    for stream in streams:
+        agent = (stream.get("http_headers") or {}).get("User-Agent")
+        if agent:
+            args += ["-user_agent", agent]
+        args += ["-ss", str(start), "-i", stream["url"]]
+    seconds_requested = end - start
+    audio = next((i for i, s in enumerate(streams) if s.get("acodec") not in (None, "none")), None)
+    args += ["-t", str(seconds_requested), "-map", "0:v:0"]
+    if audio is not None:
+        args += ["-map", f"{audio}:a:0", "-c:a", "aac"]
+    args += ["-map_metadata", "-1", "-map_chapters", "-1", "-c:v", "libx264",
+             "-preset", "veryfast", "-pix_fmt", "yuv420p", "-movflags", "+faststart"]
+    # A failed or interrupted transfer must never publish a partial MP4.
+    with TemporaryDirectory(dir=output.parent) as tmp:
+        staged = Path(tmp) / "video.mp4"
+        try:
+            result = subprocess.run([*args, str(staged)], capture_output=True,
+                                    timeout=max(120, 3 * seconds_requested))
+        except FileNotFoundError:
+            raise ValueError("Video downloads require FFmpeg with libx264. Try captions.") from None
+        except subprocess.TimeoutExpired:
+            raise ValueError("Video download timed out. Try a shorter clip.") from None
+        if result.returncode or not staged.is_file():
+            raise ValueError("Video download failed. Check access or try a shorter clip.")
+        # Audio can run to the end of a truncated picture track, or vice versa.
+        try:
+            probe = subprocess.run(
+                ["ffprobe", "-v", "error", "-show_entries", "stream=codec_type,duration",
+                 "-of", "json", str(staged)], capture_output=True, timeout=30, check=True)
+            lengths = {s["codec_type"]: float(s["duration"])
+                       for s in json.loads(probe.stdout)["streams"]}
+        except FileNotFoundError:
+            raise ValueError("MP4 verification requires ffprobe.") from None
+        except (subprocess.SubprocessError, KeyError, TypeError, ValueError):
+            raise ValueError("Unable to verify downloaded video.") from None
+        required = ["video"] if audio is None else ["video", "audio"]
+        tolerance = min(0.5, seconds_requested / 2)
+        if not all(abs(lengths.get(key, 0) - seconds_requested) <= tolerance for key in required):
+            raise ValueError("Incomplete video or audio. Check timing or try a shorter clip.")
+        os.link(staged, output)
+    sound = "audio included" if audio is not None else "no audio selected"
+    print(f"Video {timestamp(start)}–{timestamp(end)} ({sound}) saved to {output}")
+    print(f"Source time = clip time + {timestamp(start)}.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("url")
     parser.add_argument("--lang", help="caption language code, e.g. de or en")
     parser.add_argument("--start", type=seconds, help="override link time, e.g. 2:30")
     parser.add_argument("--end", type=seconds, help="exclusive caption end")
-    parser.add_argument("--frame", type=Path, help="save a JPEG at --start or link time instead")
+    media = parser.add_mutually_exclusive_group()
+    media.add_argument("--clip", type=Path, help="save the selected time window as MP4")
+    media.add_argument("--video", type=Path, help="save the whole recording as MP4, ignoring link time")
+    media.add_argument("--frame", type=Path, help="save a JPEG at --start or link time instead")
     args = parser.parse_args()
     url, marker = video_link(args.url)
-    if args.frame and (args.end is not None or args.lang):
-        parser.error("--end and --lang only apply to captions")
+    if args.lang and (args.clip or args.video or args.frame):
+        parser.error("--lang only applies to captions")
+    if args.frame and args.end is not None:
+        parser.error("--end does not apply to a frame")
+    if args.video and (args.start is not None or args.end is not None):
+        parser.error("Use --clip to select a time range")
+    if args.video:
+        marker = None
     try:
         import yt_dlp
     except ImportError:
@@ -174,6 +247,8 @@ def main():
     options = dict(logger=logger, quiet=True, no_warnings=True, noplaylist=True, socket_timeout=12,
                    js_runtimes={"node": {}, "deno": {}}, ignore_no_formats_error=True,
                    extractor_args={"youtube": {"skip": ["translated_subs"]}})
+    if args.clip or args.video:
+        options["format"] = VIDEO_FORMAT
     with yt_dlp.YoutubeDL(options) as ydl:
         try:
             info = ydl.extract_info(url, download=False)
@@ -181,7 +256,7 @@ def main():
             sys.exit("Could not read public YouTube data. Check access or request a clip.")
         if not info or not info.get("duration") or info.get("is_live"):
             raise ValueError("Recording unavailable, live or missing duration. Request a clip.")
-        duration = int(info["duration"])
+        duration = info["duration"]
         focus = args.start if args.start is not None else marker
         if focus is not None and focus >= duration:
             raise ValueError(f"Time outside recording ({timestamp(duration)}).")
@@ -190,9 +265,15 @@ def main():
         if args.frame:
             frame(info, focus or 0, args.frame)
             return
+        if args.video:
+            save_video(info, 0, info["duration"], args.video)
+            return
         start, end = window(marker, args.start, args.end, duration)
         if start or end < duration:
             print("Partial coverage. Request other sections with --start and --end.")
+        if args.clip:
+            save_video(info, start, end, args.clip)
+            return
         captions(ydl, info, args.lang, start, end)
 
 

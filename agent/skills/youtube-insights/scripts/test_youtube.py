@@ -69,5 +69,84 @@ class YouTubeTest(unittest.TestCase):
                 frame({"formats": formats}, 25, target)
 
 
+    def test_video_cli_window_and_full_recording(self):
+        import sys
+        import types
+        from youtube import main
+        with TemporaryDirectory() as work, patch.dict(sys.modules, {"yt_dlp": types.SimpleNamespace()}):
+            provider = sys.modules["yt_dlp"]
+            with patch.object(provider, "YoutubeDL", create=True) as client, patch("youtube.save_video") as save:
+                info = dict(title="fixture", channel="test", duration=1000)
+                client.return_value.__enter__.return_value.extract_info.return_value = info
+                target = Path(work) / "movie.mp4"
+                for mode, extra, start, end in [
+                    ("--clip", [], 47, 167), ("--clip", ["--start", "10", "--end", "30"], 10, 30),
+                    ("--video", [], 0, 1000)
+                ]:
+                    argv = ["reader", "https://youtu.be/abcdefghijk?t=92", mode, str(target), *extra]
+                    with patch.object(sys, "argv", argv):
+                        main()
+                    save.assert_called_once_with(info, start, end, target)
+                    save.reset_mock()
+
+    def test_partial_download_cleanup_and_existing_output(self):
+        from youtube import save_video
+        info = dict(url="fixture", acodec="aac")
+        with TemporaryDirectory() as work, patch("youtube.subprocess.run") as run:
+            target = Path(work) / "video.mp4"
+
+            def partial(cmd, **kwargs):
+                if cmd[0] == "ffmpeg":
+                    Path(cmd[-1]).write_bytes(b"partial")
+                    return subprocess.CompletedProcess(cmd, 0)
+                tracks = b'{"streams":[{"codec_type":"video","duration":"1"},{"codec_type":"audio","duration":"5"}]}'
+                return subprocess.CompletedProcess(cmd, 0, tracks)
+
+            run.side_effect = partial
+            with self.assertRaisesRegex(ValueError, "Incomplete"):
+                save_video(info, 0, 5, target)
+            self.assertEqual(list(Path(work).iterdir()), [])
+            run.side_effect = subprocess.TimeoutExpired("ffmpeg", 120)
+            with self.assertRaisesRegex(ValueError, "timed out"):
+                save_video(info, 0, 5, target)
+            self.assertEqual(list(Path(work).iterdir()), [])
+            target.write_bytes(b"keep")
+            with self.assertRaisesRegex(ValueError, "new MP4"):
+                save_video(info, 0, 5, target)
+            self.assertEqual(target.read_bytes(), b"keep")
+
+    def test_local_mp4_tracks(self):
+        import json
+        import shutil
+        from youtube import save_video
+        if not all(shutil.which(name) for name in ("ffmpeg", "ffprobe")):
+            self.skipTest("FFmpeg and ffprobe needed for media integration")
+        encoders = subprocess.check_output(["ffmpeg", "-hide_banner", "-encoders"])
+        if b"libx264 " not in encoders:
+            self.skipTest("FFmpeg built without libx264")
+        with TemporaryDirectory() as work:
+            folder = Path(work)
+            video = folder / "picture.mp4"
+            audio = folder / "sound.aac"
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=96x64:d=3",
+                            "-c:v", "libx264", str(video)], check=True)
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=duration=4",
+                            "-c:a", "aac", str(audio)], check=True)
+            info = {"requested_formats": [dict(url=str(video), acodec="none"),
+                                          dict(url=str(audio), acodec="aac")]}
+            target = folder / "clip.mp4"
+            save_video(info, 1, 2, target)
+            data = subprocess.check_output(["ffprobe", "-v", "error", "-show_entries",
+                                            "stream=codec_name,duration", "-of", "json", str(target)])
+            streams = json.loads(data)["streams"]
+            self.assertEqual([s["codec_name"] for s in streams], ["h264", "aac"])
+            for stream in streams:
+                self.assertAlmostEqual(float(stream["duration"]), 1, delta=0.1)
+            with self.assertRaisesRegex(ValueError, "Incomplete"):
+                save_video(info, 0, 4, folder / "short.mp4")
+            self.assertFalse((folder / "short.mp4").exists())
+            save_video(info["requested_formats"][0], 0, 3, folder / "silent.mp4")
+
+
 if __name__ == "__main__":
     unittest.main()
