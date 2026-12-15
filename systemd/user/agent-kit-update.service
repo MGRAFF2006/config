@@ -1,0 +1,11 @@
+[Unit]
+Description=Apply the approved agent kit and verify its links
+ConditionPathExists=%h/.local/state/agent-kit/approved-revision
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/Documents/config
+Environment=GIT_TERMINAL_PROMPT=0
+UMask=0077
+ExecStart=/usr/bin/python3 -B scripts/update-agent-kit.py
+TimeoutStartSec=5min

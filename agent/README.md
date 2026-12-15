@@ -68,6 +68,10 @@ when resuming that task.
 
 ## Install the entrypoints
 
+For automatic updates use the [approved release guide](../docs/agent-kit-updates.md).
+The user timer checks the approved Git branch and stops on conflicting
+local changes. The installer alone leaves the timer disabled.
+
 Git transfers the repo between computers; the installer recreates links using
 each computer's own checkout path.
 
