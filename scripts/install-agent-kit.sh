@@ -156,7 +156,7 @@ for name in clarify-work audit-agent-failures write-agents-md prune-agent-contex
   jch-content machines onboard-machine takeover modernize file-pr leaving-pr-comments \
   babysit-pr sol-loop council full-send full-stop; do
   retired="$repo_root/agent/skills/$name"
-  [[ ! -e "$retired" && ! -L "$retired" ]] || continue
+  [[ ! -e "$retired/SKILL.md" && ! -L "$retired" ]] || continue
   for skill_root in "$agent_home/.claude/skills" "$codex_root/skills" "$agent_home/.cursor/skills"; do
     legacy="$skill_root/$name"
     [[ -L "$legacy" && "$(readlink -- "$legacy")" == "$retired" ]] || continue

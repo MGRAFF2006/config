@@ -178,6 +178,8 @@ def main():
             "takeover", "modernize", "file-pr", "leaving-pr-comments", "babysit-pr",
             "sol-loop", "council", "full-send", "full-stop",
         )
+        # Ignored bytecode can leave an empty skill shell after an update.
+        (agent / "skills/verify-app/__pycache__").mkdir(parents=True)
         for name in retired_names:
             (home / ".claude/skills" / name).symlink_to(agent / "skills" / name)
         provider = home / ".codex/skills/council"

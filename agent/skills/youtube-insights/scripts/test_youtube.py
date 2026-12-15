@@ -86,7 +86,10 @@ class YouTubeTest(unittest.TestCase):
                     argv = ["reader", "https://youtu.be/abcdefghijk?t=92", mode, str(target), *extra]
                     with patch.object(sys, "argv", argv):
                         main()
-                    save.assert_called_once_with(info, start, end, target)
+                    if mode == "--video":
+                        save.assert_called_once_with(info, start, end, target, whole=True)
+                    else:
+                        save.assert_called_once_with(info, start, end, target)
                     save.reset_mock()
 
     def test_partial_download_cleanup_and_existing_output(self):
@@ -146,6 +149,21 @@ class YouTubeTest(unittest.TestCase):
                 save_video(info, 0, 4, folder / "short.mp4")
             self.assertFalse((folder / "short.mp4").exists())
             save_video(info["requested_formats"][0], 0, 3, folder / "silent.mp4")
+            mux = folder / "fractional.mp4"
+            subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "testsrc2=s=96x64:d=3.12",
+                            "-f", "lavfi", "-i", "sine=duration=3.12", "-c:v", "libx264",
+                            "-c:a", "aac", str(mux)], check=True)
+            for declared in (3, 4):
+                with self.subTest(declared=declared):
+                    full = folder / f"full{declared}.mp4"
+                    # The recording length may be rounded and codec metadata missing.
+                    save_video(dict(url=str(mux), duration=declared), 0, declared, full, whole=True)
+                    data = subprocess.check_output(["ffprobe", "-v", "error", "-show_entries",
+                                                    "stream=codec_name,duration", "-of", "json", str(full)])
+                    streams = json.loads(data)["streams"]
+                    self.assertEqual([s["codec_name"] for s in streams], ["h264", "aac"])
+                    for stream in streams:
+                        self.assertAlmostEqual(float(stream["duration"]), 3.12, delta=0.05)
 
 
 if __name__ == "__main__":

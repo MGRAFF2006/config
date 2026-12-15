@@ -5,7 +5,6 @@ import argparse
 import json
 import logging
 import os
-from tempfile import TemporaryDirectory
 from pathlib import Path
 import re
 import subprocess
@@ -157,13 +156,13 @@ def frame(info, at, output):
     raise ValueError("Could not read the frame. Check the time or request a screenshot.")
 
 
-# Prefer a single stream. Many newer recordings only offer separate tracks.
-VIDEO_FORMAT = ("best[height<=720]/bestvideo[height<=720]+bestaudio/"
+# The combined stream is often only 360p, too small for on-screen text.
+VIDEO_FORMAT = ("bestvideo[height<=720]+bestaudio/best[height<=720]/"
                 "best[height<=1080]/bestvideo[height<=1080]+bestaudio/"
                 "bestvideo[height<=1080]")
 
 
-def save_video(info, start, end, output):
+def save_video(info, start, end, output, *, whole=False):
     if output.suffix.lower() != ".mp4" or not output.parent.is_dir():
         raise ValueError("Choose an MP4 path in an existing directory.")
     if os.path.lexists(output):
@@ -179,9 +178,14 @@ def save_video(info, start, end, output):
         args += ["-ss", str(start), "-i", stream["url"]]
     seconds_requested = end - start
     audio = next((i for i, s in enumerate(streams) if s.get("acodec") not in (None, "none")), None)
-    args += ["-t", str(seconds_requested), "-map", "0:v:0"]
+    # YouTube reports whole seconds. A full download must run to EOF.
+    if not whole:
+        args += ["-t", str(seconds_requested)]
+    args += ["-map", "0:v:0"]
     if audio is not None:
         args += ["-map", f"{audio}:a:0", "-c:a", "aac"]
+    elif len(streams) == 1 and not streams[0].get("acodec"):
+        args += ["-map", "0:a:0?", "-c:a", "aac"]
     args += ["-map_metadata", "-1", "-map_chapters", "-1", "-c:v", "libx264",
              "-preset", "veryfast", "-pix_fmt", "yuv420p", "-movflags", "+faststart"]
     # A failed or interrupted transfer must never publish a partial MP4.
@@ -207,12 +211,14 @@ def save_video(info, start, end, output):
             raise ValueError("MP4 verification requires ffprobe.") from None
         except (subprocess.SubprocessError, KeyError, TypeError, ValueError):
             raise ValueError("Unable to verify downloaded video.") from None
-        required = ["video"] if audio is None else ["video", "audio"]
-        tolerance = min(0.5, seconds_requested / 2)
-        if not all(abs(lengths.get(key, 0) - seconds_requested) <= tolerance for key in required):
+        tolerance = 0.999 if whole else min(0.5, seconds_requested / 2)
+        video_length = lengths.get("video", 0)
+        if (video_length <= 0 or abs(video_length - seconds_requested) > tolerance
+                or (audio is not None and "audio" not in lengths)
+                or abs(lengths.get("audio", video_length) - video_length) > 0.5):
             raise ValueError("Incomplete video or audio. Check timing or try a shorter clip.")
         os.link(staged, output)
-    sound = "audio included" if audio is not None else "no audio selected"
+    sound = "audio included" if "audio" in lengths else "no audio selected"
     print(f"Video {timestamp(start)}–{timestamp(end)} ({sound}) saved to {output}")
     print(f"Source time = clip time + {timestamp(start)}.")
 
@@ -266,7 +272,7 @@ def main():
             frame(info, focus or 0, args.frame)
             return
         if args.video:
-            save_video(info, 0, info["duration"], args.video)
+            save_video(info, 0, duration, args.video, whole=True)
             return
         start, end = window(marker, args.start, args.end, duration)
         if start or end < duration:
