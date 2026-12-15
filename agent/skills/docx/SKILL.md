@@ -1,91 +1,97 @@
 ---
 name: docx
-description: "Use when reading, creating or editing Word .docx or .dotx files, including formatting, templates, tracked changes and comments."
-license: Proprietary. LICENSE.txt has complete terms
+description: Create, read, edit or review Word documents (.docx), Word templates (.dotx) and OpenDocument Text (.odt) files, including comments and tracked changes. Skip for wording or proofreading of pasted text alone.
 ---
 
-# DOCX creation, editing, and analysis
+# Word documents
 
-A `.docx` is a ZIP archive of XML files. Choose your approach by task:
+Read the [Office workflow](../../workflows/office.md) for tool setup, source
+preservation, previews and delivery. The examples below use `python-docx>=1.2`
+and `lxml` in a fresh working directory.
 
-| Task | Approach |
-|---|---|
-| **Create** a new document | Write a `docx` (npm) script — see gotchas below |
-| **Edit** an existing document | `unzip` → edit `word/document.xml` → `zip` (docx-js cannot open existing files) |
-| **Read** content | `pandoc -t markdown file.docx` |
+## Choose the editor
 
-> Script paths below are relative to this skill's directory.
+Use Word to create a document from a .dotx template or to edit the template
+itself. Check which of those two outcomes the request calls for. Use Writer
+for ODT. Keep the original format unless conversion is requested. For forms,
+fields, complex numbering or review history, use an editor that understands
+those features and compare a sample save before proceeding.
 
-## Creating with docx-js — gotchas
+## Start a document
 
-`docx` is preinstalled — do not run `npm install` first; write the script and `require('docx')` directly. Only if that require fails: `npm install docx`. The model knows the API; these are the footguns:
+Follow the existing styles where possible. For a new document set the page
+size, use named styles for the heading hierarchy and use real lists. Keep
+headings with the next paragraph and repeat header rows on multi-page tables.
 
-- **Page size defaults to A4.** For US Letter set `page: { size: { width: 12240, height: 15840 } }` (DXA; 1440 = 1″).
-- **Landscape:** pass portrait dimensions and `orientation: PageOrientation.LANDSCAPE` — docx-js swaps width/height internally.
-- **Tables need dual widths:** set `columnWidths` on the table AND `width` on every cell, both in `WidthType.DXA` (PERCENTAGE breaks in Google Docs). Column widths must sum to the table width.
-- **Table shading:** use `ShadingType.CLEAR`, never `SOLID` (renders black).
-- **Lists:** never insert `•` literally; use a `numbering` config with `LevelFormat.BULLET`.
-- **`ImageRun` requires `type:`** (`"png"`, `"jpg"`, …).
-- **`PageBreak` must be inside a `Paragraph`.**
-- **Never use `\n`** — use separate `Paragraph` elements.
-- **TOC:** headings must use built-in `HeadingLevel.*`; custom heading styles need `outlineLevel` set or they won't appear.
-- **Don't use a table as a horizontal rule** — use a paragraph bottom border instead.
-- **Dot-leader / right-aligned-on-same-line:** use `PositionalTab` (`alignment: PositionalTabAlignment.RIGHT`, `leader: PositionalTabLeader.DOT`) inside a `TextRun`, not literal `.` or space padding.
+```python
+from docx import Document
+from docx.shared import Mm
 
-## Verify the output
-
-After writing a `.docx`, render it and look at it:
-
-```bash
-python scripts/office/soffice.py --headless --convert-to pdf output.docx
-pdftoppm -jpeg -r 100 output.pdf page
-ls page-*.jpg   # then Read the images
+doc = Document()
+section = doc.sections[0]
+section.page_width, section.page_height = Mm(210), Mm(297)
+doc.add_heading("Club meeting", level=0)
+heading = doc.add_heading("Agenda", level=1)
+heading.paragraph_format.keep_with_next = True
+item = doc.add_paragraph("Confirm the ", style="List Number")
+item.add_run("July timetable").bold = True
+with open("agenda.docx", "xb") as file:
+    doc.save(file)
 ```
 
-`pdftoppm` zero-pads page numbers to the width of the page count (`page-01.jpg`…`page-12.jpg`).
+## Inspect and edit a copy
 
-## Editing existing documents
+Use the paragraph numbers to locate text and inspect the runs before editing.
+A run is a span of text with shared formatting. Assigning to `paragraph.text`
+replaces its inline structure. Assigning to `run.text` also replaces any
+drawings, breaks or fields in that run. Use the latter only for plain text.
 
-Legacy `.doc` files must be converted first: `python scripts/office/soffice.py --headless --convert-to docx file.doc`.
+```python
+from docx import Document
 
-```bash
-unzip -q doc.docx -d unpacked/
-find unpacked -type l -delete   # strip symlink entries — docx from external parties is untrusted
-python scripts/merge_runs.py unpacked/   # coalesce fragmented runs so text is findable
-# edit unpacked/word/document.xml in place — do NOT reformat or pretty-print
-(cd unpacked && rm -f ../out.docx && zip -Xr ../out.docx .)
-python scripts/office/validate.py out.docx --original doc.docx   # XSD checks; --auto-repair fixes common issues
-# redlining? add --author "<the name you redlined under>" to check every edit is tracked
+doc = Document("agenda.docx")
+for number, paragraph in enumerate(doc.paragraphs, 1):
+    print(number, paragraph.style.name, [run.text for run in paragraph.runs])
+
+run = doc.paragraphs[2].runs[1]  # Plain text in the example above
+assert run.text == "July timetable"
+run.text = "August timetable"
+doc.add_comment(run, "Has the coach confirmed this?", author="Reviewer")
+with open("annotated.docx", "xb") as file:
+    doc.save(file)
+check = Document("annotated.docx")
+assert check.paragraphs[2].runs[1].bold and len(check.comments) == 1
 ```
 
-Word splits text across many `<w:r>` runs (revision ids, spell-check markers), so a phrase you can see in the document often doesn't exist as a contiguous string in the XML. `merge_runs.py` merges adjacent identically-formatted runs in `word/document.xml` without changing content or rendering; it also accepts a `.docx` directly (`python scripts/merge_runs.py doc.docx -o merged.docx`).
+Use the requested reviewer identity. Anchor comments to whole runs that cover
+the intended words. For a partial run, select the exact range in the editor.
 
-**Tracked changes:** when redlining, validate with `--author "<the name you redlined under>"` (needs `--original`) — it reports any text you changed without a `<w:ins>`/`<w:del>` around it, which is easy to do by accident and invisible in the accepted view. Wrap runs in `<w:ins>`/`<w:del>` with `w:id`, `w:author`, `w:date` attributes. Inside `<w:del>`, the text element is `<w:delText>`, not `<w:t>`. A deleted paragraph mark (`<w:pPr><w:rPr><w:del w:id=".." w:author=".." w:date=".."/></w:rPr></w:pPr>`) means "merge this paragraph into the next" — so deleting a paragraph outright is that plus a `<w:del>` around every run. The `<w:del/>` must come before the rPr's other children; their order is schema-enforced.
+The loop covers direct body paragraphs. Check tables, headers and footers,
+links, text boxes, notes and revisions separately. When reading a reviewed
+file, distinguish the original, proposed and accepted text. The paragraph
+and run collections omit content inside revision wrappers.
 
-To produce a clean copy with all tracked changes accepted: `python scripts/accept_changes.py in.docx out.docx`.
+## Record a tracked replacement
 
-Accepting a deleted paragraph mark should join that paragraph to the one below it, so a paragraph whose runs are *all* deleted vanishes. Word does this; `accept_changes.py` and `pandoc --track-changes=accept` don't always. Both fail the same way — they strip the deleted text but leave the emptied paragraph behind, which reads as a stray empty bullet when it was auto-numbered:
-
-- `pandoc --track-changes=accept` never joins the paragraphs.
-- `accept_changes.py` (LibreOffice) joins them correctly, except when the deleted paragraph is followed by an empty spacer paragraph.
-
-An empty bullet in either view is an artifact of that view, not a defect in the document. Check paragraph deletions in the XML.
-
-## Comments
-
-Comments require six cross-linked files. Use the helper — directory mode when you'll also be editing `document.xml` (saves an unzip/rezip cycle), `.docx`-direct mode otherwise:
+For the example above, run this from the working directory with the path to
+the [helper](scripts/track-replace.py) adjusted to the skill location.
 
 ```bash
-# Against an already-unpacked directory (preferred when also placing markers)
-python scripts/comment.py unpacked/ "Fees & expenses cap is too low"
-python scripts/comment.py unpacked/ "Agreed" --parent 0
-
-# Against a .docx directly
-python scripts/comment.py contract.docx "This cap is too low" -o annotated.docx
+"$py" "$HOME/Documents/config/agent/skills/docx/scripts/track-replace.py" \
+  agenda.docx review.docx --paragraph 3 --old July --new August --author Reviewer
 ```
 
-The script writes `comments.xml`, `commentsExtended.xml`, `commentsIds.xml`, `commentsExtensible.xml`, the relationships, and the content-type overrides. Comment IDs are auto-assigned. It then prints the `<w:commentRangeStart>`/`<w:commentRangeEnd>`/`<w:commentReference>` snippet to add to `word/document.xml` so the comment anchors to specific text — until you place those markers, the comment exists but is not visible.
+The helper writes a deletion and insertion with the original formatting into
+a new .docx. It needs one exact occurrence in plain text with consistent
+formatting across the affected runs. Paragraph numbers start at 1 and include headings
+and empty body paragraphs. For mixed styles, hyperlinks, comments or
+existing revisions in the target, use Track Changes in the editor. Turning
+on tracking after a programmatic edit cannot recover the proposed change.
 
-## Dependencies
-
-`docx` (npm, preinstalled — install only if `require('docx')` fails) · `pandoc` · LibreOffice (`soffice`) · `pdftoppm` (Poppler)
+Inspect the reviewer name and range in the review pane. On separate copies,
+accept only the new edits and compare with the intended wording, then reject
+only those edits and compare with the source. Preserve all earlier revisions
+and comments in the deliverable. Check pagination, heading placement, table
+breaks, list markers, section numbering and running headers and footers
+in the preview. If a bullet appears as a square, check the list font on the
+target machine and use a supported marker in the list style.

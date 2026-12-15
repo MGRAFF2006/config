@@ -13,6 +13,8 @@ they do not grant broader permissions. Read them when their task applies.
   safeguard hard-to-reverse actions, and bring evidence for Mathis's decisions.
 - [Development](workflows/development.md): implementation, verification, and
   GitHub work and review history.
+- [Roadmap](workflows/development.md#roadmap) and [private snapshot](../docs/agent-roadmap.md):
+  keep GitHub work current and browse progress across owned repositories.
 - [Environment](workflows/environment.md): host selection, system work, long
   jobs, and native GUI isolation. [Fleet](fleet/README.md) holds machine records
   and operating procedures.
@@ -20,7 +22,7 @@ they do not grant broader permissions. Read them when their task applies.
 - [Skills](skills/): specialized workflows selected by their descriptions.
   [Source metadata](skills/SOURCES.json) records provenance for adapted skills.
 - Project `AGENTS.md` files add local instructions. The
-  [project template](AGENTS.template.md), [writing skill](skills/write-agents-md/SKILL.md),
+  [project template](AGENTS.template.md)
   and [authoring reference](philosophy.md) support instruction maintenance.
 
 ## Instruction layers and origins
@@ -40,10 +42,14 @@ others informed adaptations; this is not a copy of anyone's private letter.
 The [authoring reference](philosophy.md) explains the approach.
 
 [SOURCES.json](skills/SOURCES.json) lists every shared skill and its provenance:
-personal adaptations, Anthropic document/frontend skills, Vercel React skills,
+personal skills, the Anthropic frontend skill, Vercel React skills,
 and the adapted effective-html skill. Recorded revisions identify imports;
-local changes are intentional. Frontend's fetched revision and Ponytail's
-external origin are unrecorded and remain explicit gaps.
+local changes are intentional. The fetched revision of the frontend skill
+remains unrecorded.
+
+Word, Excel and PowerPoint have separate original skills. See the shared
+[Office workflow](workflows/office.md) for local dependencies and preview
+tools. The kit installer does not install Office programs or Python packages.
 
 Provider/system and plugin skills are separate. Claude's account-downloaded
 and plugin skills, Codex's `.system` skills, Cursor's `skills-cursor`, and
@@ -97,9 +103,9 @@ destinations that would mutate the source checkout through an alias are refused.
 
 Instructions and existing skill edits appear after sync; restart sessions as
 needed. New skills appear through the shared directory for Codex and
-OpenCode (including the Laptop NPU provider) without reinstalling. Claude Code,
-Mathis's preferred harness, needs the installer rerun for each new skill's link:
-its skill root stays local because Claude also writes account-downloaded
+OpenCode (including the Laptop NPU provider) without reinstalling. Claude Code
+needs the installer rerun for each new skill's link because
+its skill root stays local. Claude also writes account-downloaded
 skills there. [Claude documents that separate state](https://code.claude.com/docs/en/skills).
 
 Authentication, chats, provider settings, and app databases stay local. This
@@ -108,8 +114,19 @@ runtime configuration format. Custom `CODEX_HOME` and `XDG_CONFIG_HOME` are
 respected. Project conventions stay in the project's own `AGENTS.md`.
 
 See [Fleet](fleet/README.md) for daily workflow, machine records, and onboarding.
-Validate the kit with `python scripts/check-agent-kit.py` and
+Validate the kit with `python3 scripts/check-agent-kit.py` and
 `shellcheck scripts/install-agent-kit.sh` from the repo root. The executable
 check exercises installation with temporary files and stubbed services, verifies
 the shared source registry, and checks the maintained instruction links. It makes
 no model calls and does not prove that an agent will interpret the wording well.
+
+Run [Office checks](../scripts/check-office-skills.py) with the Python
+environment from the [Office workflow](workflows/office.md). Run
+`python scripts/check-office-skills.py` for the format helpers. Add
+`--render` with LibreOffice on PATH to exercise previews and recalculation.
+Both modes use disposable files. Inspect actual deliverables separately.
+
+The [PDF skill](skills/pdf/SKILL.md) runs independently of Office. With its
+Python environment, run `python -B -m unittest discover -s agent/skills/pdf/tests -v`.
+Install Tesseract with English for the two OCR checks and German for German
+documents. The installer leaves those dependencies machine-local.

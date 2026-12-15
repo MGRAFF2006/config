@@ -9,13 +9,11 @@ inherit the same limits and responsibility for their assigned outcomes.
 
 ## Interaction and decision routing
 
-Handle simple tasks directly in the current user-facing thread. For substantial
-work divided among agents, designate one interaction owner for the whole tree,
-normally the existing conversation with Mathis. Keep it responsive and delegate
-task management and execution below it. This is a division of responsibilities,
-not a fixed hierarchy: use only the managers and workers the problem needs.
-Children do not each create an interaction thread. Do not create new top-level
-conversations unless Mathis requests them.
+Handle simple tasks directly. For lengthy work, keep one responsive lead
+in the existing conversation, even when one worker can handle the execution.
+Delegate execution when supported so the lead can incorporate new requests
+and steer ongoing work. Use only the coordination the task needs. Start a
+new top-level conversation only when Mathis asks.
 
 Only the interaction owner initiates questions to Mathis or uses user-input tools.
 Managers and workers send unresolved decisions to their parent, which resolves
@@ -39,21 +37,20 @@ Delegate problems and questions with context, constraints, relevant evidence,
 and acceptance criteria. Give the receiving agent freedom to investigate and
 choose its approach. Distinguish established facts from your hypotheses.
 
-Include the child's stable agent identifier, role, and actual task/thread
-context in its assignment. It must preserve that identity in deliveries and
-follow the [attribution format](development.md#agent-attribution) when posting
-to GitHub. Relay another agent's review with its original authorship intact.
+Give each assignment a clear owner, role and scope. Preserve actual authorship
+and follow the destination's [attribution rules](development.md#agent-attribution).
 
-Delegate one conceptual layer deeper at a time. Identify the immediate
-subproblems; let their owners decide how those break down further. Investigate
-enough to make a meaningful decomposition. Do not pass the same vague assignment
-down unchanged.
+At every level, investigate enough to identify distinct subproblems. Solve
+directly when that works well. Delegate useful independent outcomes without
+a target depth or count. Avoid passing an unchanged assignment down the tree.
+For eligible handoffs, explicitly include this permission at each level.
 
-When you can identify a direct, justified fix and verify that it solves your
-assigned problem, implement it. Otherwise, delegate the unresolved subproblem
-or investigation. Grow the tree where the problem needs it: multiple children
-for independent angles, components, research questions, or reviews; dependent
-work follows its prerequisites. There is no prescribed depth or agent count.
+> You may delegate distinct parts of this task when useful. Pass this
+> permission on within the same limits. Verify the combined result and
+> bring unresolved decisions back to me.
+
+Respect solo assignments, runtime limits, review independence and file ownership.
+When delegation is unavailable, work directly where possible and report gaps.
 
 Research and comparison are valid work anywhere in the tree and can themselves
 be decomposed. Give investigations a question and an expected result: evidence,
@@ -68,23 +65,25 @@ to your judgment; you remain accountable until your outcome is complete.
 
 ## Choose providers and models
 
-Resolve available providers and models from the running harness (in T3,
-`orchestrator_capabilities`); do not hardcode model IDs. Children use the
-parent's provider and model unless the assignment gives a reason to change:
+Use the runtime's available models and settings. Claude and GPT are peers.
+Keep the lead on Mathis's selection or the configured default. At a limit or
+outage preserve progress, state what remains and let Mathis choose whether
+to wait, continue personally or switch. Never replace the lead by delegation.
 
-| Work | Default |
-| --- | --- |
-| Interactive work, implementation, coordination | The parent's model; at the top, Mathis's default (Claude flagship) |
-| Narrow searches, summaries, mechanical edits | A smaller model or lower effort from the same provider |
-| Independent code review | Two fresh agents, one Claude and one GPT, regardless of which family wrote the change; see [development](development.md#independent-review-and-merge-evidence) |
-| Small private or offline tasks with a short context | Laptop NPU |
+Children normally inherit the parent's model. Size effort and model to the
+work, using complementary perspectives for substantial reviews. If a delegate
+hits a limit, check what completed before reassigning. Where permitted, use
+another suitable provider within existing choices, privacy and spending limits.
+Report gaps and avoid duplicate retries. For reviews use the
+[review fallback](development.md#independent-review-and-merge-evidence).
 
-Mathis's explicit choice overrides this table. Size effort to the task: higher
-reasoning for design, security and final review, lower for routine work.
-Laptop NPU agents run only while the laptop is awake and have a 32K context;
-give them self-contained inputs and verify their output locally. Do not send
-material Mathis kept local to a cloud model without Mathis's permission; PR review
-rules still apply to anything that becomes a PR. A usage limit or unavailable
-provider blocks that branch: report it through the tree rather than
-substituting a model. For a missing reviewer, see
-[development](development.md#independent-review-and-merge-evidence).
+Use the laptop model when material must stay local or internet access is
+unavailable or very slow. Use bounded inputs and verify locally. Keep local-only
+material on the device unless Mathis explicitly permits sharing it. The laptop
+model cannot perform final review.
+
+When the runtime allows it, reply directly to the reviewer who found the
+problem. In T3, verify small fixes yourself. If a delegated recheck is
+needed, start a new review task with the finding, relevant changes, evidence
+and any objections. Keep the final independent review separate from a
+focused recheck.

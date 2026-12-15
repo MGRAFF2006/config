@@ -1,6 +1,6 @@
 ---
 name: vercel-react-best-practices
-description: "Use when writing, reviewing or optimizing React or Next.js components, data fetching, rendering or bundles."
+description: "Use for React web or Next.js performance investigations and substantial decisions about data fetching, rendering, hydration or bundle size. Skip routine components, styling, copy edits and unrelated reviews."
 license: MIT
 metadata:
   author: vercel
@@ -9,16 +9,20 @@ metadata:
 
 # Vercel React Best Practices
 
-Comprehensive performance optimization guide for React and Next.js applications, maintained by Vercel. Contains 70 rules across 8 categories, prioritized by impact to guide automated refactoring and code generation.
+This is a local reference adapted from Vercel's React guide. Use the
+index to find a relevant example in `rules/<rule-name>.md`. Read only the
+entries that could change the decision. The full compilation in `AGENTS.md`
+is available for a broader review when needed.
 
-## When to Apply
+## Apply the advice in context
 
-Reference these guidelines when:
-- Writing new React components or Next.js pages
-- Implementing data fetching (client or server-side)
-- Reviewing code for performance issues
-- Refactoring existing React/Next.js code
-- Optimizing bundle size or load times
+- Trace the affected path and identify the actual problem. Check the project's
+  framework versions, rendering environment, existing patterns and constraints.
+- Treat priorities as leads for investigation. Verify the rule fits this case.
+  Prefer existing tools. Add a dependency only when the need justifies it.
+- Keep the work scoped. Preserve correctness, loading and error behavior.
+  Check the changed flow and compare equivalent conditions before claiming
+  a performance gain. State what remains unmeasured.
 
 ## Rule Categories by Priority
 
@@ -40,7 +44,7 @@ Reference these guidelines when:
 - `async-cheap-condition-before-await` - Check cheap sync conditions before awaiting flags or remote values
 - `async-defer-await` - Move await into branches where actually used
 - `async-parallel` - Use Promise.all() for independent operations
-- `async-dependencies` - Use better-all for partial dependencies
+- `async-dependencies` - Start each dependent operation as soon as its inputs are ready
 - `async-api-routes` - Start promises early, await late in API routes
 - `async-suspense-boundaries` - Use Suspense to stream content
 
@@ -48,7 +52,7 @@ Reference these guidelines when:
 
 - `bundle-barrel-imports` - Import directly, avoid barrel files
 - `bundle-analyzable-paths` - Prefer statically analyzable import and file-system paths to avoid broad bundles and traces
-- `bundle-dynamic-imports` - Use next/dynamic for heavy components
+- `bundle-dynamic-imports` - Consider loading heavy components on demand
 - `bundle-defer-third-party` - Load analytics/logging after hydration
 - `bundle-conditional` - Load modules only when feature is activated
 - `bundle-preload` - Preload on hover/focus for perceived speed
@@ -68,7 +72,7 @@ Reference these guidelines when:
 
 ### 4. Client-Side Data Fetching (MEDIUM-HIGH)
 
-- `client-swr-dedup` - Use SWR for automatic request deduplication
+- `client-swr-dedup` - Deduplicate shared client requests using the project’s data layer
 - `client-event-listeners` - Deduplicate global event listeners
 - `client-passive-event-listeners` - Use passive listeners for scroll
 - `client-localstorage-schema` - Version and minimize localStorage data
@@ -128,22 +132,3 @@ Reference these guidelines when:
 - `advanced-event-handler-refs` - Store event handlers in refs
 - `advanced-init-once` - Initialize app once per app load
 - `advanced-use-latest` - useLatest for stable callback refs
-
-## How to Use
-
-Read individual rule files for detailed explanations and code examples:
-
-```
-rules/async-parallel.md
-rules/bundle-barrel-imports.md
-```
-
-Each rule file contains:
-- Brief explanation of why it matters
-- Incorrect code example with explanation
-- Correct code example with explanation
-- Additional context and references
-
-## Full Compiled Document
-
-For the complete guide with all rules expanded: `AGENTS.md`

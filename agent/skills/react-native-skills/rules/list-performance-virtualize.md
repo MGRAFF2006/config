@@ -1,18 +1,18 @@
 ---
-title: Use a List Virtualizer for Any List
+title: Consider Virtualization for Expensive Lists
 impact: HIGH
 impactDescription: reduced memory, faster mounts
 tags: lists, performance, virtualization, scrollview
 ---
 
-## Use a List Virtualizer for Any List
+## Consider Virtualization for Expensive Lists
 
-Use a list virtualizer like LegendList or FlashList instead of ScrollView with
-mapped children—even for short lists. Virtualizers only render visible items,
-reducing memory usage and mount time. ScrollView renders all children upfront,
-which gets expensive quickly.
+Keep a short, fixed list simple when it already works well. For large or
+expensive lists, check whether mounting all rows is a bottleneck. Start with
+the project's existing list tools. Consider a different implementation only
+when it solves a demonstrated problem.
 
-**Incorrect (ScrollView renders all items at once):**
+**A ScrollView mounts all rows**
 
 ```tsx
 function Feed({ items }: { items: Item[] }) {
@@ -27,7 +27,7 @@ function Feed({ items }: { items: Item[] }) {
 // 50 items = 50 components mounted, even if only 10 visible
 ```
 
-**Correct (virtualizer renders only visible items):**
+**A virtualized list limits how many rows are mounted**
 
 ```tsx
 import { LegendList } from '@legendapp/list'
@@ -63,5 +63,5 @@ function Feed({ items }: { items: Item[] }) {
 }
 ```
 
-Benefits apply to any screen with scrollable content—profiles, settings, feeds,
-search results. Default to virtualization.
+Compare mount time, memory use and scrolling on representative devices.
+Check that the updated list preserves row behavior and accessibility.

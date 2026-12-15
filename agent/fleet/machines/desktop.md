@@ -29,8 +29,8 @@ give Mathis the attach command and outcome when the job finishes or fails.
   relying on the connection. Do not fall back to a public address automatically.
 - Sunshine (`sunshine-bin`) is the reported Moonlight host. Keep it reachable
   through Tailscale only.
-- Shared config and Fleet live in `~/Documents/config`. Confirm Syncthing has
-  finished syncing before editing the same file from both hosts.
+- Shared config and Fleet live in `~/Documents/config`. Check the Git revision
+  and local changes before updating the kit.
 - Install agent context with `bash scripts/install-agent-kit.sh` from the
   config checkout, then run `--check`. Authenticate each provider on this host
   through its normal login flow; do not copy auth files from the laptop.

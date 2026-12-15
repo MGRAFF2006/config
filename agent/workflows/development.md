@@ -4,10 +4,14 @@ Follow the [root instructions](../AGENTS.md). Read this workflow when implementi
 
 ## Code and proof
 
+Keep the implementation small and the requested outcome whole. Follow the
+real user action through every affected path and verify the result. Leave
+out speculative features, placeholder code and unconnected scaffolding.
+
 Use the [decision workflow](decisions.md) for unresolved alternatives and actions
 that are difficult to reverse. Keep trials isolated and reviewable; a PR does
-not make production side effects reversible. Record consequential experiments,
-including failed options and their evidence, in the relevant issue or PR.
+not make production side effects reversible. Keep evidence from consequential trials.
+Share it only when appropriate for the destination and authorized audience.
 
 Match the repo's stack, structure, types, formatter and focused checks. Prefer
 existing utilities and the standard library; avoid dependencies and frameworks
@@ -15,8 +19,8 @@ introduced for speculative needs. For new TS apps prefer modern Vite tooling
 unless project context says otherwise; use Bash/TypeScript for glue and Compose
 for existing multi-service patterns. Bash scripts use `set -euo pipefail`.
 
-Do not weaken types, silently catch errors, add placeholder abstractions or
-drive-by refactors. Comment non-obvious intent, not what the code already says.
+Preserve type guarantees and surface errors. Avoid unrelated refactors.
+Comment on intent when the code alone leaves it unclear.
 New projects need a useful README and .gitignore; use relative/configured paths
 in shared code.
 
@@ -26,14 +30,20 @@ the real app and show the outcome, including clipping/empty/error states when
 relevant. Name the exact unverified target or missing capability.
 
 Reuse the existing skill for a capability and project record for decisions.
-Use GitHub issues and PRs for work and review history, and releases and changelogs
-for shipped progress, rather than parallel agent notes. Shared skills live in
+Follow the publication rules below. Use existing project records for work,
+review history and shipped progress. Shared skills live in
 `agent/skills`; install links with
 `scripts/install-agent-kit.sh`. Descriptions select workflows; load only what
-the task needs. Review upstream skill changes instead of blindly replacing
-personal adaptations.
+the task needs. Change skills only on request or to add an HTML visual
+Mathis has reviewed and approved for reuse under the root instructions.
+Preserve personal adaptations when reviewing upstream updates.
 
 ## Tests with a purpose
+
+For a stubborn bug, reproduce the failure where possible. Test competing
+explanations, including whether several causes can produce the same
+symptom. If fixes keep failing, revisit their shared assumption. Try to
+break the fix with a different sequence of events before declaring success.
 
 Give each test a clear scope: a required behavior, contract, invariant, or
 concrete regression. Be able to explain the scenario, expected result, and real
@@ -68,83 +78,93 @@ they pass.
 Git permissions and merge conditions live in the root. Research within an
 implementation task can support its authorized changes.
 
-Use GitHub as the durable record of substantive work. Give independent
-implementation work its own branch and worktree. Keep changes small and
-reviewable, link related PRs and their dependencies, and record reviews and
-their resolution on the relevant PR. Commit messages explain changes; PR
-descriptions explain the problem, decisions, resulting behavior, and verification.
+Choose by the destination and Mathis's relationship to the project. A personal
+fork doesn't make its upstream his. Check project rules on contributions,
+assistance and disclosure before publishing.
 
-Match the GitHub structure to deliverable changes. A coordinating agent or
-research task does not automatically need its own branch or PR. Preserve
-consequential findings and decisions in the relevant issue or PR so someone can
-reconstruct the work without reading agent conversations.
+- In Mathis's projects an implementation request covers pushes to the existing
+  remote, PRs and related comments. Use GitHub for substantive history. Keep
+  one concise independent review summary on the PR and link findings to fixes.
+- In shared projects, follow the team's workflow and publishing permissions.
+  Keep history tidy and avoid extra activity.
+- For third-party contributions, publish only when Mathis requests submission.
+  That includes scoped fixes and normal replies on the same PR. Keep internal
+  reviews and evidence private. Never publish internal agent reviews upstream.
+
+Give independent implementation work its own branch and worktree. A research
+task or coordinator alone needs no PR. Keep changes reviewable and link
+dependencies. Preserve important decisions in the appropriate project record.
+
+## Roadmap
+
+Use the project's GitHub records as the source of truth. In Mathis's own
+projects the lead maintains the items for its work. Follow the team's
+workflow and existing publication permissions elsewhere.
+
+- At start or resume, find the relevant issue and PR, check their actual
+  state and reuse them. A self-contained fix usually needs only a PR.
+  Use an issue for work that needs coordination, spans PRs or sessions, or
+  should survive the current PR. Capture impact, evidence and what done means.
+- Update the existing item as soon as the plan, a blocker or the outcome
+  materially changes. Edit the relevant text or status, preserving human
+  contributions and priorities. Avoid routine progress comments. Link related
+  PRs. Use an automatic closing reference only if merging completes the issue.
+- At handoff or completion, verify the record matches the outcome. Keep partial
+  work open, close completed issues after verification and report any failed
+  update. Do not silently drop commitments or pick up unrelated work.
+- Use project conventions first. On tracked issues without a status convention,
+  a standalone line such as `Roadmap: Now`, `Roadmap: Next` or `Roadmap: Later`
+  can express the agreed plan. Add `Roadmap: Blocked` while blocked and explain
+  what would unblock it. Clear obsolete markers when the facts change. A
+  stale flag is a prompt to check the facts, never proof that work is abandoned.
+
+The [private roadmap](../../docs/agent-roadmap.md) derives status from GitHub
+and flags inactivity. Refresh it on demand after meaningful changes on the
+host running the timer. No separate task list or periodic GitHub commentary.
 
 ## Disk and worktree hygiene
 
-T3 creates a worktree for each worktree thread and does not remove it later.
-A JCH worktree takes 0.4 to 3 GiB. Leftover worktrees and build caches filled
-homelab-dev's disks on 2026-10-12, 2026-11-03 and 2026-11-30, which stopped
-T3 and the agents running on it.
+Before disk-heavy operations check the actual filesystems for the checkout,
+builds, caches and container data. Keep at least 10 GiB and 10% free on
+shared hosts. If capacity is tight, reclaim your own unused resources or
+move the work. Report unresolved capacity limits.
 
-- Before builds, image pulls or creating worktrees on a shared host, run
-  `df -h / ~/.t3/worktrees`. If either filesystem has less than 10 GiB or 10%
-  free, free space before continuing.
-- To free space, run `scripts/prune-stale-worktrees.sh` from the config
-  checkout, read the dry run, then add `--apply`. It keeps worktrees with file
-  changes or commits in the last 7 days, worktrees used by a process or running
-  container, and worktrees with submodules. Before removing a worktree it
-  archives its uncommitted changes, untracked files and ignored files such as
-  `.env`, skipping dependency and build directories, under
-  `/srv/development/worktree-archive` or `~/.local/state/worktree-archive`.
-  It never deletes branches.
-  Then clear rebuildable caches, for example
-  `docker builder prune --filter until=168h`.
-- When your task ends, remove the worktrees you created besides your thread's
-  own: review, verification and scratch checkouts. Use `git worktree remove`.
-  A parent removes its children's worktrees after integrating their results.
-- Stop the dev servers, headless browsers and containers you started.
+Save useful evidence and remove task-only resources immediately after their
+last use, including failed experiments. Account for delegates' worktrees,
+processes, containers, test data, prototypes and temporary deployments. Verify
+cleanup. Protect other people's work, active sessions, deliverables, regression
+tests and ongoing services. Stop only processes you own during cleanup.
+
+Keep demos Mathis is trying available until reviewed or replaced. Arrange
+automatic expiry for unattended demos seven days after handoff unless Mathis
+specifies otherwise. Give the expiry in Berlin time. If cleanup is blocked,
+report what remains and how to resolve it.
 
 ## PR names, descriptions, and evidence
 
 Use [reviewable-pr](../skills/reviewable-pr/SKILL.md) when preparing or updating
-PR titles, descriptions and evidence. Follow repository naming conventions and
-templates; otherwise use a short name describing the concrete behavior. Keep
-validation tied to the target and revision, and performance claims tied to
-actual measurements and conditions. Publish concise evidence accessible to
-reviewers, with secrets and private transcripts excluded.
+PR titles, descriptions and evidence or responding to review feedback.
+Follow project templates. Open PRs and issues with the impact and why in
+one or two plain sentences. In replies, address the question directly and
+give the reasoning and technical detail the discussion needs. Show
+the best evidence available, such as a screenshot, short recording, focused
+test, reproduction or relevant log excerpt. Link to existing proof where
+possible. Tie verification to a revision and performance to actual measurements
+and conditions. Ensure the audience has access and redact private material.
 
 ## Agent attribution
 
-Agents currently share Mathis's GitHub account; separate accounts may come later.
-Keep agent attribution explicit regardless of the posting account. Append a
-Markdown blockquote to agent-authored issue and PR descriptions, comments,
-review submissions, and individual inline review comments:
+Preserve accurate authorship, required signatures, sign-offs and disclosures
+everywhere. Leave Git configuration alone. In Mathis's projects keep agent
+attribution compact. Use the actual role, stable identifier and known model
+where useful, with an `Agent: <stable-agent-id>` commit trailer. Distinguish
+reviewer and messenger and include the reviewed revision. Never guess metadata
+or publish private context. A separate account alone cannot make review
+independent.
 
-> **Agent:** `<stable-agent-id>` · **Role:** `<role>`
-> **Runtime:** `<app/harness/provider>` · **Model:** `<actual-model-id>` · **Reasoning:** `<actual-effort>`
-> **Context:** `<actual-thread/task-id>` · **Revision:** `<full-reviewed-SHA, for reviews>`
-
-Use the same agent identifier throughout its assignment and include enough task
-or thread context to distinguish it from agents in other work trees. Roles can
-include author, manager, feature reviewer, or bug reviewer. Read model and
-reasoning level from the executing runtime when exposed; an available-model
-catalog or configured default is not proof of the model executing this work.
-Record changes in model or effort on subsequent posts without changing the
-agent's identity. Use `unknown` for metadata that is not exposed; use
-`not applicable` only when that is established. Do not guess identifiers or
-invent thread links. Include the exact reviewed revision for review findings
-and recommendations; omit that field when the post is not a review.
-
-When posting another agent's findings, distinguish the posting agent from the
-review author and preserve the review author's attribution and reviewed commit.
-Do not present a relayed review as your own independent work. An attribution
-block records provenance; it does not create a separate GitHub identity or
-replace genuine independent review or required GitHub approvals.
-
-In agent-authored commit bodies, include an `Agent: <stable-agent-id>` trailer
-matching the owning PR's attribution. Preserve Mathis's configured Git identity;
-do not change Git configuration or invent author identities. Attribution does
-not grant permission to post, commit, or disclose private transcripts.
+Omit optional agent footers and trailers in shared projects unless team
+practice calls for them. Omit them upstream unless required. Keep private
+transcripts and internal review details out of public contributions.
 
 ## PR scope and dependencies
 
@@ -165,9 +185,9 @@ When another change is a prerequisite, make it a lower PR in the stack and base
 the dependent PR on it. When follow-up work depends on the current change, stack
 it above. State the relationship, base, and merge order in each PR. Independent
 concerns need linked separate PRs without an invented dependency. Verify each
-layer against its declared base and the combined affected flow. After a base or
-HEAD changes, refresh the relevant checks and final review for the actual result
-being merged.
+layer against its declared base and the combined affected flow. If the base
+or HEAD changes, recheck affected behavior. Get final review on the actual
+result once the changes settle.
 
 Scope separation must not defer a correctness or safety requirement past the
 merge that needs it. An introduced regression belongs to fixing the current
@@ -177,30 +197,33 @@ current PR unless they affect its correctness or safety.
 
 ## Branch maintenance
 
-Classify branches by their role and dependencies, not just their names. Never
-force-push shared or higher-level branches, including default, release,
-integration, and any branch used as a base by another PR, agent, or task. Owning
-a branch does not permit rewriting it once other work depends on it. Update
-these branches through the authorized PR and merge workflow.
+Commit coherent progress frequently, especially before risky steps, changes
+of direction, pauses and handoffs. Stage only the task's work. Exclude secrets,
+generated debris and disposable data. Before pushing, group changes into
+reviewable commits. Keep tests with the fix, preserve authorship and fold
+experiments into the relevant change. During review prefer a focused follow-up
+commit to a cosmetic rewrite that would obscure review context.
 
-You may rebase or otherwise maintain an isolated task branch you own when no
-other work depends on its history. Preserve its starting tip in a recoverable
-Git reference, inspect local and actual remote changes, and confirm ownership
-and dependencies first. A shared GitHub account does not establish that another
-agent's commits belong to you. Preserve unrelated working-tree changes.
+Check ownership, dependencies, local edits and actual remote tips. A shared
+account alone proves no ownership. Protect default, release, integration and
+shared branches. Preserve history whenever outside work depends on a branch.
+Use merges or a new branch if necessary. Only discard your own isolated
+experiments or hard reset isolated work after checking all local changes and
+commits and verifying that nothing valuable will be lost.
 
-If publishing a rewritten owned task branch, use an explicit branch target and
-`--force-with-lease=<ref>:<expected-oid>` against the remote tip you inspected.
-Do not use plain `--force` or force-update multiple branches. A rejected lease
-means re-inspect and reconcile the changed remote, not weaken the protection.
-The prohibition on force-pushing higher-level branches still applies with a lease.
+For an isolated branch or a complete stack controlled by this task, coordinate
+with delegates and save each starting tip in a temporary Git ref. Protect
+unique unpublished work separately. Internal stack dependencies are allowed.
+Update from the base upwards. Verify the diff and relevant behavior, including
+the combined result. Confirm identical final file trees for history-only edits.
 
-When maintaining a stack would require rewriting a base other work uses, use
-merge-based updates or a new task branch and adjust PR dependencies while
-preserving existing history. Do not rewrite the base merely to simplify the
-stack. Refresh checks and final reviews after the changes as required above.
-Hard resets and history rewrites outside the owned isolated-branch boundary
-retain the root's explicit-authorization requirement.
+Publish authorized rewrites of owned task branches individually with explicit targets and
+`--force-with-lease=<ref>:<expected-oid>` against each inspected remote tip.
+Never use plain force. If a tip changes, stop and reconcile. Retain recovery
+refs through failed or partial pushes. After verifying the intended result on
+every affected remote branch remove those refs and rely on published history.
+Refresh checks and final review on affected PRs. Other destructive operations
+keep the root's explicit permission requirement.
 
 ## Independent review and merge evidence
 
@@ -220,31 +243,78 @@ on an image alone, distinguish reproduced failures from inferred risks, and appl
 the PR evidence guidance above. Review evidence should clarify the finding without
 expanding the PR's scope.
 
-Independent review normally uses two fresh reviewers from different cloud
-families: one Claude and one GPT (Codex), regardless of which family wrote the
-change. Each covers intended behavior and bugs or oversights; for substantial
-changes, give one of them an explicit bugs-and-oversights focus. Do not create
-a fixed reviewer hierarchy. One reviewer, preferably from the family that did
-not write the change, is enough only for trivial changes, such as typos or
-mechanical renames, or when Mathis asks for one. Re-checking small fixes to
-review findings may also use one reviewer; substantial revisions need both.
-If a provider is unavailable or at its usage limit, report it and do not
-substitute the other family: final review stays incomplete until that review
-is done or Mathis approves proceeding with one. A reviewer must not be
-the author of the changes they approve, even when another agent in the same
-work tree performs the review. Laptop NPU models do not perform final review.
+### Review in proportion to the change
 
-Record the exact reviewed commit, scope examined, concrete findings, verification
-performed, remaining gaps, and an explicit merge recommendation on the PR.
-Use evidence rather than numerical confidence as the merge gate. Classify
-findings by their effect on the scoped change: correctness or safety blockers,
-additional work for separate PRs, and optional suggestions. Respond with a fix,
-evidence explaining why a finding does not apply, or the linked additional PR
-and its dependency. A separate PR does not resolve a blocker until the required
-fix is integrated. Required checks and actionable correctness or safety findings
-must be resolved before merge; unknown or missing check results are not passes.
+- **Initial review.** Normally use independent Claude and GPT reviewers for
+  substantial work. Give them complementary angles. One independent reviewer
+  can cover a small, straightforward change. Authors cannot approve their
+  own work. Laptop NPU models do not perform final review.
+- **Corrections.** Test the fix and reply to the reviewer who raised the
+  finding when supported. Include the relevant diff, the original trigger
+  and the result. Focus on the fix and nearby behavior. Widen the review
+  when a change invalidates earlier conclusions. Follow the
+  [runtime rules](delegation.md#choose-providers-and-models) for rechecks.
+- **Final review.** After corrections, have one fresh independent reviewer
+  assess the complete PR against its base at the exact final HEAD. Give them
+  the goal and constraints so they can form their own judgment. A focused
+  recheck alone cannot clear the PR. If a fresh full review already passed
+  on the unchanged result, it counts. If the final review finds a blocker,
+  fix it and get a fresh review of the corrected result once it settles.
+  Avoid restarting both reviews after each edit.
 
-A changed HEAD needs fresh final review. Before merging, inspect automatic
-deployments, migrations, and other external effects; apply the root permissions
-and the [decision workflow](decisions.md). Approval of a code change does not
-silently authorize effects outside the task's scope.
+If a benign request was misunderstood, clarify it once. Respect refusals and
+usage limits. If a provider remains unavailable, report the gap. The lead may
+rely on one independent reviewer for low-risk work with a clear recovery path.
+For consequential changes, get a second independent perspective, using a
+different focus within the available family if needed. Avoid repeating a
+failed approach without new evidence. This fallback applies only to review
+and never waives required approvals or the independent final pass.
+
+### Decide whether to merge
+
+Record the reviewed commit, scope, findings and resolutions, verification,
+gaps and recommendation under the destination's publication rules above.
+Assess findings in good faith. Resolve correctness and safety problems,
+explain disagreements with evidence and keep optional work separate.
+A linked follow-up cannot clear a blocker.
+
+Check the final revision, required checks and approvals, deployments,
+migrations and other external effects against the [decision workflow](decisions.md).
+Proceed only after a clean independent final review, passing required checks,
+required approvals and resolution of correctness and safety findings. Confirm
+that HEAD and the reviewed result still match. If anything is missing, keep
+working or report the specific blocker. Missing results are never passes.
+
+When ready, judge the actual impact and recovery path. A narrow, tested fix
+with a straightforward rollback can merge autonomously within scope. Verify
+the merge and report the result. If broad impact, a hard-to-reverse effect
+or a judgment call warrants Mathis's decision, leave it open and send a
+short readiness note with the PR link, evidence and decision needed. Respect
+explicit holds, project rules and existing authorization. Keep monitoring
+until merge, closure or handoff.
+
+## PR monitoring and rollout
+
+The lead follows each PR opened, taken over or pushed to, including every
+affected stack layer. Start with existing feedback and checks. Track comments,
+reviews, CI, conflicts and previews until merge, closure or explicit handoff.
+Use runtime monitoring where available. In T3 use its PR watch for pending
+checks and reviews. Track deployments separately if needed. Report monitoring
+gaps. Watching confers no additional merge or deployment authority.
+
+Check human, agent and bot feedback against current behavior. Answer each
+substantive question or finding in its thread, including follow-ups.
+Fix and test valid scoped defects, push, refresh checks and review, then
+reply with evidence. Seek another perspective on disputed findings when
+useful. Explain disagreements and investigate new evidence. Skip routine
+status updates and duplicate acknowledgments. For important
+independent work reuse or create a linked issue and delegate a separate PR
+where authorized. Preserve scope and publication limits.
+
+Before merging, check what will ship, pending migrations and how to recover.
+In Mathis's projects the normal automatic production rollout of a routine
+recoverable authorized merge is included. Respect holds, costs and limits on
+unrelated releases. Follow deployment to completion even after PR monitoring
+ends. Verify the expected version and safely exercise the changed behavior.
+Report the result and verification gaps. Investigate failures and recover
+within scope. Escalate promptly if recovery needs additional authority.

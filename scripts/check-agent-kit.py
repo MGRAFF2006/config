@@ -170,6 +170,45 @@ def main():
         run("--check", expected=1)  # Claude still needs its new per-skill link.
         run()
         run("--check")
+        # Upgrade from a release that installed per-skill links.
+        retired_names = (
+            "clarify-work", "audit-agent-failures", "write-agents-md",
+            "prune-agent-context", "ponytail", "research-notes", "diagnose-bug", "verify-app",
+            "release-readiness", "daily-brief", "jch-content", "machines", "onboard-machine",
+            "takeover", "modernize", "file-pr", "leaving-pr-comments", "babysit-pr",
+            "sol-loop", "council", "full-send", "full-stop",
+        )
+        for name in retired_names:
+            (home / ".claude/skills" / name).symlink_to(agent / "skills" / name)
+        provider = home / ".codex/skills/council"
+        provider.symlink_to(home / ".codex/skills/.system")
+        custom_file = home / ".cursor/skills/full-stop"
+        custom_file.write_text("custom skill")
+        other = home / ".codex/skills/clarify-work"
+        other.symlink_to(root / "unrelated-skill")
+        local = home / ".cursor/skills/clarify-work"
+        local.mkdir()
+        (local / "custom.txt").write_text("machine-local")
+        check = run("--check", expected=1).stdout
+        preview = run("--dry-run").stdout
+        for name in retired_names:
+            link = home / ".claude/skills" / name
+            assert f"RETIRED skill link: {link}" in check, name
+            assert f"RETIRE skill: {link} (back up)" in preview, name
+            assert link.readlink() == agent / "skills" / name
+        run()
+        for name in retired_names:
+            assert not (home / ".claude/skills" / name).is_symlink()
+            saved = list((home / ".local/share/agent-kit-backups").glob(f"*/.claude/skills/{name}"))
+            assert len(saved) == 1 and saved[0].readlink() == agent / "skills" / name
+        assert provider.readlink() == home / ".codex/skills/.system"
+        assert custom_file.read_text() == "custom skill"
+        assert other.readlink() == root / "unrelated-skill"
+        assert (local / "custom.txt").read_text() == "machine-local"
+        run("--check")
+        run()
+        run("--check")
+        assert len(list((home / ".local/share/agent-kit-backups").iterdir())) == len(backups) + 1
         (home / ".claude/skills/example").unlink()
         run("--check", expected=1)
         # A custom Codex home is read, not overwritten as an environment setting.

@@ -1,7 +1,6 @@
 # Mathis's AI fleet
 
-Open this folder as a project in T3 Code (Claude Code by default), Codex,
-OpenCode, or your agent of choice when
+Open this folder as a project in T3 Code or your agent of choice when
 you want help with your computers or AI workflow. It gives the agent a maintained
 map of your machines and links to repeatable procedures. For application work,
 open the application's own repo instead.
@@ -23,8 +22,7 @@ files under `~/.local/share/agent-kit-backups/`. It installs no packages, change
 no services, and makes no model calls. Use it on each machine after the repo
 is fetched there through Git. Instructions and skills use that local checkout.
 New skills appear automatically through the shared directory for Codex
-and OpenCode; rerun the installer to link them for Claude Code, the default
-harness. Restart sessions after changing context.
+and OpenCode; rerun the installer to link them for Claude Code. Restart sessions after changing context.
 
 Try this first in a new Fleet thread:
 
@@ -75,7 +73,7 @@ not a permanent property. Do not assume the laptop is weaker in RAM.
 
 | Tool | Global instructions | Personal skills |
 | --- | --- | --- |
-| Claude Code, Mathis's preferred harness (Claude subscription) | `~/.claude/CLAUDE.md` → `agent/AGENTS.md` | `~/.claude/skills/<name>` → shared skill |
+| Claude Code (Claude subscription) | `~/.claude/CLAUDE.md` → `agent/AGENTS.md` | `~/.claude/skills/<name>` → shared skill |
 | Codex, in T3 or standalone (ChatGPT subscription) | `~/.codex/AGENTS.md` → `agent/AGENTS.md` | `~/.agents/skills` → entire shared directory |
 | OpenCode, including T3's Laptop NPU provider | `~/.config/opencode/AGENTS.md` → `agent/AGENTS.md` | Same shared skills |
 

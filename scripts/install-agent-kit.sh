@@ -149,6 +149,25 @@ for skill in "$repo_root"/agent/skills/*; do
   done
 done
 
+# Removed skills no longer occur in the discovery loop. Match only links
+# installed from this checkout, leaving local and provider-managed copies alone.
+for name in clarify-work audit-agent-failures write-agents-md prune-agent-context \
+  ponytail research-notes diagnose-bug verify-app release-readiness daily-brief \
+  jch-content machines onboard-machine takeover modernize file-pr leaving-pr-comments \
+  babysit-pr sol-loop council full-send full-stop; do
+  retired="$repo_root/agent/skills/$name"
+  [[ ! -e "$retired" && ! -L "$retired" ]] || continue
+  for skill_root in "$agent_home/.claude/skills" "$codex_root/skills" "$agent_home/.cursor/skills"; do
+    legacy="$skill_root/$name"
+    [[ -L "$legacy" && "$(readlink -- "$legacy")" == "$retired" ]] || continue
+    case "$mode" in
+      install) backup_path "$legacy" ;;
+      --dry-run) echo "RETIRE skill: $legacy (back up)" ;;
+      --check) echo "RETIRED skill link: $legacy"; failures=$((failures + 1)) ;;
+    esac
+  done
+done
+
 # Retire this kit's Cursor rules now that Cursor is no longer used.
 for legacy in "$agent_home/.cursor/rules/agent-kit.mdc" \
   "$agent_home/.cursor/rules/letter.mdc" "$agent_home/.cursor/rules/personal-machines.mdc"; do

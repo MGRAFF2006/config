@@ -29,7 +29,7 @@ Comprehensive performance optimization guide for React Native applications, desi
    - 2.3 [Keep List Items Lightweight](#23-keep-list-items-lightweight)
    - 2.4 [Optimize List Performance with Stable Object References](#24-optimize-list-performance-with-stable-object-references)
    - 2.5 [Pass Primitives to List Items for Memoization](#25-pass-primitives-to-list-items-for-memoization)
-   - 2.6 [Use a List Virtualizer for Any List](#26-use-a-list-virtualizer-for-any-list)
+   - 2.6 [Consider Virtualization for Expensive Lists](#26-consider-virtualization-for-expensive-lists)
    - 2.7 [Use Compressed Images in Lists](#27-use-compressed-images-in-lists)
    - 2.8 [Use Item Types for Heterogeneous Lists](#28-use-item-types-for-heterogeneous-lists)
 3. [Animation](#3-animation) — **HIGH**
@@ -626,19 +626,16 @@ Primitive props make memoization predictable and effective.
 
 `memo()` or `useCallback()`, but the object references still apply.
 
-### 2.6 Use a List Virtualizer for Any List
+### 2.6 Consider Virtualization for Expensive Lists
 
 **Impact: HIGH (reduced memory, faster mounts)**
 
-Use a list virtualizer like LegendList or FlashList instead of ScrollView with
+Keep a short, fixed list simple when it already works well. For large or
+expensive lists, check whether mounting all rows is a bottleneck. Start with
+the project's existing list tools. Consider a different implementation only
+when it solves a demonstrated problem.
 
-mapped children—even for short lists. Virtualizers only render visible items,
-
-reducing memory usage and mount time. ScrollView renders all children upfront,
-
-which gets expensive quickly.
-
-**Incorrect: ScrollView renders all items at once**
+**A ScrollView mounts all rows**
 
 ```tsx
 function Feed({ items }: { items: Item[] }) {
@@ -653,7 +650,7 @@ function Feed({ items }: { items: Item[] }) {
 // 50 items = 50 components mounted, even if only 10 visible
 ```
 
-**Correct: virtualizer renders only visible items**
+**A virtualized list limits how many rows are mounted**
 
 ```tsx
 import { LegendList } from '@legendapp/list'
@@ -689,9 +686,8 @@ function Feed({ items }: { items: Item[] }) {
 }
 ```
 
-Benefits apply to any screen with scrollable content—profiles, settings, feeds,
-
-search results. Default to virtualization.
+Compare mount time, memory use and scrolling on representative devices.
+Check that the updated list preserves row behavior and accessibility.
 
 ### 2.7 Use Compressed Images in Lists
 

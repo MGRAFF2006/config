@@ -1,34 +1,36 @@
 ---
 name: reviewable-pr
-description: "Use when preparing, splitting, creating or updating a pull request, its title, description or review evidence."
+description: "Use when preparing, splitting, opening or updating a PR, presenting evidence or replying to review feedback."
 ---
 
 # Make the change easy to review
 
-When the repository is available, read its PR template, actual base and complete
-diff. For an existing PR, read its description and discussion. A standalone
-draft can use the supplied change summary; label unavailable verification.
-Follow the shared
-[development workflow](../../workflows/development.md) for scope, authorization,
-attribution, independent review and merge conditions.
+Check for an existing PR before opening one. Read the project template,
+actual base, full diff and existing discussion. For a standalone draft, use
+the supplied facts and identify missing verification. Follow the
+[development workflow](../../workflows/development.md) for scope, publication,
+attribution, review and monitoring.
 
-Lead with the concrete problem and resulting behavior. Keep one coherent
-concern per PR; link independent follow-ups or stack prerequisite changes.
-Use the detail needed to understand the change rather than a file-by-file
-narrative or fixed word count.
+## Title and description
 
-Show comparable before/after evidence when it clarifies the behavior: the same
-input/output scenario, a focused regression, paired screenshots or a recording.
-Label inferred earlier behavior and missing captures. Use a small diagram when
-relationships, dependencies or a sequence are easier to understand visually;
-a diagram is optional, not a required section for every PR.
+Name the outcome in the project's style. Write for someone new to the thread.
+Explain the problem and what changes in one or two plain sentences. Show the
+strongest evidence, ideally a comparable before and after. Prefer pictures
+or a short recording for visible changes. Include material gaps, risks,
+dependencies and technical decisions that matter to the reviewer. Respect
+required fields without imposing a fixed format or length.
 
-State actual validation results and material gaps. Keep long logs in accessible
-artifacts or collapsed details. Never invent measurements or mark an unrun
-check successful. Evidence published with a PR must be accessible to its readers.
+Refresh the title, description and proof against the final diff. Preserve
+human context and links to useful evidence. Keep long logs in accessible
+artifacts and review history in its threads.
 
-Re-read the final diff and refresh the title, description and evidence when
-the scope changes. Preserve useful human-written context. With `gh`, use a
-body file to preserve Markdown. Register each PR you create, take over or push
-to with T3's `link_pull_request` when exposed, following the current runtime's
-linking and monitoring instructions.
+## Review discussion
+
+Give each substantive question or finding from a person, agent or bot a
+direct reply in its original thread. Discuss trade-offs and follow-ups in
+as much detail as needed. For a fix, point to the change and the result of
+retesting the reported case. For a disagreement, explain the evidence and
+what remains uncertain. Revisit the conclusion when new evidence arrives.
+
+Updating the description never replaces a reply. Continue following the
+[PR and its reviews](../../workflows/development.md#pr-monitoring-and-rollout).
