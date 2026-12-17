@@ -9,6 +9,8 @@ import qs.Modules.Plugins
 PluginComponent {
     id: root
 
+    Mullvad { id: mullvad }
+    readonly property bool anyConnected: DMSNetworkService.connected || mullvad.connected
     readonly property string eduName: "eduVPN"
     readonly property bool eduConnected: DMSNetworkService.vpnActive.some(v => v.name === eduName && v.state === "activated")
     readonly property bool eduroam: DMSNetworkService.wifiConnected && DMSNetworkService.currentWifiSSID === "eduroam"
@@ -102,8 +104,8 @@ PluginComponent {
     pillRightClickAction: () => root.openEduVpn()
     horizontalBarPill: Component {
         DIcon {
-            name: DMSNetworkService.connected ? "vpn_lock" : "vpn_key_off"
-            color: DMSNetworkService.connected ? Theme.primary : Theme.widgetIconColor
+            name: root.anyConnected ? "vpn_lock" : "vpn_key_off"
+            color: root.anyConnected ? Theme.primary : Theme.widgetIconColor
             size: root.iconSize
         }
     }
@@ -117,10 +119,15 @@ PluginComponent {
             readonly property string mode: choice || root.session.profile || "split-tunnel"
             readonly property bool switching: root.eduConnected && mode !== root.session.profile
             readonly property bool working: root.busy && root.pending !== "status"
+            function openMullvad() {
+                if (popout.closePopout) popout.closePopout();
+                Quickshell.execDetached(["mullvad-vpn"]);
+            }
             function reload() {
                 choice = "";
                 if (!root.busy) root.failure = "";
                 root.run("status");
+                mullvad.refresh();
             }
             Component.onCompleted: reload()
             Connections {
@@ -212,6 +219,8 @@ PluginComponent {
                         width: parent.width
                         text: {
                             if (root.eduroam) return "TU VPN disconnects automatically on eduroam.";
+                            if (mullvad.lockedDown) return "Mullvad lockdown is blocking traffic.";
+                            if (mullvad.inUse && !root.eduConnected) return "Disconnect Mullvad before using TU VPN.";
                             if (popout.mode === "full") return "All traffic goes through TU. Some services may stop working.";
                             return "Only TU traffic uses the VPN.";
                         }
@@ -237,7 +246,7 @@ PluginComponent {
                             visible: !root.eduConnected || popout.switching
                             text: popout.switching ? "Reconnect" : "Connect"
                             iconName: popout.switching ? "sync" : "vpn_key"
-                            enabled: root.ready && !root.busy && !root.eduroam && root.session.modes.includes(popout.mode)
+                            enabled: root.ready && !root.busy && !root.eduroam && !mullvad.inUse && root.session.modes.includes(popout.mode)
                             onClicked: root.run(popout.switching ? "switch" : "connect", popout.mode)
                         }
                     }
@@ -255,6 +264,57 @@ PluginComponent {
                         text: root.failure || DMSNetworkService.vpnError
                         color: Theme.error
                         wrapMode: Text.WordWrap
+                    }
+
+                    Rectangle {
+                        width: parent.width
+                        height: 1
+                        color: Theme.outlineLight
+                    }
+
+                    RowLayout {
+                        width: parent.width
+                        spacing: Theme.spacingM
+                        DIcon {
+                            name: "shield"
+                            color: mullvad.connected ? Theme.primary : Theme.surfaceVariantText
+                            size: 26
+                        }
+                        Column {
+                            Layout.fillWidth: true
+                            spacing: Theme.spacingXS
+                            StyledText {
+                                text: "Mullvad"
+                                font.pixelSize: Theme.fontSizeLarge
+                                font.weight: Font.Medium
+                                color: Theme.surfaceText
+                            }
+                            StyledText {
+                                width: parent.width
+                                text: root.eduConnected && mullvad.tunnelState === "disconnected" && !mullvad.signedOut && !mullvad.lockedDown
+                                    ? "Disconnect TU VPN first" : mullvad.label
+                                color: mullvad.connected ? Theme.primary : Theme.surfaceVariantText
+                                wrapMode: Text.WordWrap
+                            }
+                        }
+                        DButton {
+                            id: mullvadAction
+                            readonly property bool offline: mullvad.tunnelState === "offline"
+                            readonly property bool login: mullvad.tunnelState === "disconnected" && mullvad.signedOut
+                            text: offline ? "Start service" : login ? "Sign in" : mullvad.canDisconnect ? "Disconnect" : "Connect"
+                            enabled: !mullvad.busy && (offline || login || mullvad.canDisconnect ||
+                                (mullvad.tunnelState === "disconnected" && !mullvad.checkingAccount && !root.eduConnected && !root.busy))
+                            tooltipText: !enabled && root.eduConnected ? "Disconnect TU VPN first" : ""
+                            onClicked: {
+                                if (login) popout.openMullvad();
+                                else mullvad.perform(offline ? "start" : mullvad.canDisconnect ? "disconnect" : "connect");
+                            }
+                        }
+                        DActionButton {
+                            iconName: "open_in_new"
+                            tooltipText: "Open Mullvad"
+                            onClicked: popout.openMullvad()
+                        }
                     }
 
                     Repeater {
