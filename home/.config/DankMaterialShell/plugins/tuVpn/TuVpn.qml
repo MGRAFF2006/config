@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import Quickshell
+import Quickshell.Io
 import qs.Common
 import qs.Services
 import qs.DCommon.Widgets
@@ -9,7 +10,89 @@ import qs.Modules.Plugins
 PluginComponent {
     id: root
 
-    Mullvad { id: mullvad }
+    Item {
+        id: mullvad
+
+        property string tunnelState: "checking"
+        property string city: ""
+        property bool lockedDown: false
+        property bool signedOut: false
+        property bool accountUnknown: false
+        property bool checkingAccount: false
+        property bool busy: false
+        readonly property bool connected: tunnelState === "connected"
+        readonly property bool canDisconnect: connected || tunnelState === "connecting" || tunnelState === "error"
+        readonly property bool inUse: canDisconnect || busy || tunnelState === "disconnecting" || lockedDown
+        readonly property string label: {
+            switch (tunnelState) {
+            case "offline": return "Service stopped";
+            case "connected": return city ? "Connected · " + city : "Connected";
+            case "connecting": return "Connecting…";
+            case "disconnecting": return "Disconnecting…";
+            case "error": return "Connection error · Check Mullvad";
+            case "disconnected":
+                if (lockedDown) return "Disconnected · Lockdown on";
+                if (accountUnknown) return "Check account in Mullvad";
+                if (signedOut) return "Signed out";
+                return checkingAccount ? "Checking account…" : "Disconnected";
+            default: return "Checking Mullvad…";
+            }
+        }
+
+        function refresh() {
+            if (!listener.running) {
+                listener.running = true;
+                return;
+            }
+            if (tunnelState !== "disconnected" || checkingAccount) return;
+            checkingAccount = true;
+            // Keep account details out of QML.
+            const command = ["bash", "-o", "pipefail", "-c", "mullvad account get | awk '/^Not logged in on any account$/ {print 1}'"];
+            Proc.runCommand("", command, (marker, code) => {
+                checkingAccount = false;
+                accountUnknown = code !== 0;
+                signedOut = !accountUnknown && marker.trim().length > 0;
+            }, 0, 10000, root);
+        }
+
+        function perform(action) {
+            if (busy) return;
+            busy = true;
+            const command = action === "start" ? ["systemctl", "start", "mullvad-daemon.service"] : ["mullvad", action, "--wait"];
+            Proc.runCommand("", command, (_, code) => {
+                busy = false;
+                if (code !== 0) ToastService.showError("Mullvad", "Could not " + action + ". Check the Mullvad app.");
+                refresh();
+            }, 0, 45000, root);
+        }
+
+        Component.onDestruction: listener.running = false
+
+        Process {
+            id: listener
+            running: true
+            command: ["mullvad", "status", "--json", "listen"]
+            stdout: SplitParser {
+                onRead: line => {
+                    try {
+                        const event = JSON.parse(line);
+                        mullvad.tunnelState = event.state;
+                        mullvad.lockedDown = event.details?.locked_down === true;
+                        mullvad.city = mullvad.connected ? event.details?.location?.city || "" : "";
+                        if (mullvad.tunnelState === "disconnected") mullvad.refresh();
+                    } catch (_) {
+                        mullvad.tunnelState = "unknown";
+                    }
+                }
+            }
+            onExited: {
+                mullvad.tunnelState = "offline";
+                mullvad.lockedDown = false;
+                mullvad.signedOut = false;
+            }
+        }
+    }
+
     readonly property bool anyConnected: DMSNetworkService.connected || mullvad.connected
     readonly property string eduName: "eduVPN"
     readonly property bool eduConnected: DMSNetworkService.vpnActive.some(v => v.name === eduName && v.state === "activated")
@@ -291,7 +374,7 @@ PluginComponent {
                             }
                             StyledText {
                                 width: parent.width
-                                text: root.eduConnected && mullvad.tunnelState === "disconnected" && !mullvad.signedOut && !mullvad.lockedDown
+                                text: root.eduConnected && mullvad.tunnelState === "disconnected" && !mullvad.signedOut && !mullvad.accountUnknown && !mullvad.lockedDown
                                     ? "Disconnect TU VPN first" : mullvad.label
                                 color: mullvad.connected ? Theme.primary : Theme.surfaceVariantText
                                 wrapMode: Text.WordWrap
@@ -300,8 +383,12 @@ PluginComponent {
                         DButton {
                             id: mullvadAction
                             readonly property bool offline: mullvad.tunnelState === "offline"
-                            readonly property bool login: mullvad.tunnelState === "disconnected" && mullvad.signedOut
-                            text: offline ? "Start service" : login ? "Sign in" : mullvad.canDisconnect ? "Disconnect" : "Connect"
+                            readonly property bool login: mullvad.tunnelState === "disconnected" && (mullvad.signedOut || mullvad.accountUnknown)
+                            text: {
+                                if (offline) return "Start service";
+                                if (login) return mullvad.signedOut ? "Sign in" : "Open";
+                                return mullvad.canDisconnect ? "Disconnect" : "Connect";
+                            }
                             enabled: !mullvad.busy && (offline || login || mullvad.canDisconnect ||
                                 (mullvad.tunnelState === "disconnected" && !mullvad.checkingAccount && !root.eduConnected && !root.busy))
                             tooltipText: !enabled && root.eduConnected ? "Disconnect TU VPN first" : ""
