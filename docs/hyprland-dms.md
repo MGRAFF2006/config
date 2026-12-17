@@ -126,6 +126,13 @@ the displayed interface, clears traffic history on connection changes, and
 refreshes without overlapping requests. It never retrieves Wi-Fi passwords.
 Run `python3 scripts/check-dms-network-status.py` for the focused logic checks.
 
+The laptop’s `tuVpn` widget opens eduVPN on right-click. Left-click shows
+VPN status, **Open eduVPN** and controls for other NetworkManager profiles.
+Install `python-eduvpn-client` from the AUR. Choose **TU Dortmund University**
+under **Institute Access** and complete the university sign-in and device
+approval. Manage the tunnel in eduVPN so it can renew the session. The old
+OpenConnect profile stays hidden unless active.
+
 Audio uses DMS's standard volume, output, and input controls directly against
 PipeWire/WirePlumber. There are no persistent virtual sinks or automatic
 per-application routes.

@@ -11,44 +11,26 @@ PluginComponent {
 
     Ref { service: DMSNetworkService }
 
-    readonly property string tuProfile: "TU Dortmund Studierende"
-    readonly property bool connected: (DMSNetworkService.activeNames || []).includes(tuProfile)
-    property bool busy: false
-    property string pendingAction: ""
-    property string lastError: ""
+    readonly property string eduName: "eduVPN"
+    readonly property bool eduConnected: DMSNetworkService.activeNames.includes(eduName)
+    // eduVPN owns its temporary NetworkManager profile. Keep the old TU
+    // connection out of the menu unless it needs to be disconnected.
+    readonly property var otherProfiles: DMSNetworkService.profiles.filter(profile =>
+        profile.name !== eduName && (profile.name !== "TU Dortmund Studierende" ||
+        DMSNetworkService.activeUuids.includes(profile.uuid)))
     popoutWidth: 480
-    popoutHeight: 430
+    popoutHeight: otherProfiles.length || DMSNetworkService.vpnError ? 430 : 210
 
-    function run(action) {
-        if (busy) return;
-        busy = true;
-        pendingAction = action;
-        lastError = "";
-        Proc.runCommand("tuVpn.action", [(Quickshell.env("HOME") || "") + "/.local/bin/tu-vpn", action], (stdout, exitCode) => {
-            busy = false;
-            DMSNetworkService.getState();
-            if (exitCode !== 0) {
-                lastError = "VPN " + action + " failed. Unlock your login wallet and check your university login, then retry.";
-                ToastService.showError("TU Dortmund VPN", lastError);
-            }
-        }, 100);
+    function openEduVpn() {
+        Quickshell.execDetached(["eduvpn-gui"]);
     }
 
-    function toggleProfile(profile) {
-        // DMS's generic OpenConnect path cannot supply the TU server's cookie.
-        if (profile.name === tuProfile)
-            run(connected ? "disconnect" : "connect");
-        else
-            DMSNetworkService.toggle(profile.uuid);
-    }
-
-    pillRightClickAction: () => root.run(root.connected ? "disconnect" : "connect")
+    pillRightClickAction: () => root.openEduVpn()
     horizontalBarPill: Component {
         DankIcon {
-            name: root.connected ? "vpn_lock" : "vpn_key_off"
-            color: root.connected ? Theme.primary : Theme.widgetIconColor
+            name: DMSNetworkService.connected ? "vpn_lock" : "vpn_key_off"
+            color: DMSNetworkService.connected ? Theme.primary : Theme.widgetIconColor
             size: root.iconSize
-            opacity: root.busy ? 0.5 : 1
         }
     }
     verticalBarPill: horizontalBarPill
@@ -58,7 +40,7 @@ PluginComponent {
             id: popout
             property string expandedUuid: ""
             headerText: "VPN"
-            detailsText: root.busy ? (root.pendingAction === "disconnect" ? "Disconnecting…" : "Connecting to TU Dortmund…") : DMSNetworkService.connected ? "Active: " + DMSNetworkService.activeNames.join(", ") : "No active VPN"
+            detailsText: DMSNetworkService.connected ? "Active: " + DMSNetworkService.activeNames.join(", ") : "No active VPN"
             showCloseButton: true
             headerActions: Component {
                 DankActionButton {
@@ -84,19 +66,28 @@ PluginComponent {
                     StyledText {
                         width: parent.width
                         visible: text.length > 0
-                        text: root.lastError || DMSNetworkService.vpnError
+                        text: DMSNetworkService.vpnError
                         color: Theme.error
                         wrapMode: Text.WordWrap
                     }
 
+                    DankButton {
+                        width: parent.width
+                        text: root.eduConnected ? "Manage eduVPN" : "Open eduVPN"
+                        iconName: root.eduConnected ? "vpn_lock" : "vpn_key"
+                        onClicked: {
+                            if (popout.closePopout) popout.closePopout();
+                            root.openEduVpn();
+                        }
+                    }
+
                     Repeater {
-                        model: DMSNetworkService.profiles
+                        model: root.otherProfiles
                         delegate: Rectangle {
                             id: profileCard
                             required property var modelData
-                            readonly property bool isTu: modelData.name === root.tuProfile
                             readonly property bool active: DMSNetworkService.vpnStateForUuid(modelData.uuid) === "activated"
-                            readonly property bool working: isTu ? root.busy : DMSNetworkService.isVpnConnectingUuid(modelData.uuid)
+                            readonly property bool working: DMSNetworkService.isVpnConnectingUuid(modelData.uuid)
                             readonly property bool expanded: popout.expandedUuid === modelData.uuid
                             width: profilesColumn.width
                             height: profileContent.implicitHeight + Theme.spacingM * 2
@@ -148,13 +139,13 @@ PluginComponent {
                                     visible: profileCard.expanded
                                     StyledText {
                                         width: parent.width
-                                        text: profileCard.isTu ? "stud.vpn.tu-dortmund.de" : VPNService.getVpnTypeFromProfile(profileCard.modelData)
+                                        text: VPNService.getVpnTypeFromProfile(profileCard.modelData)
                                         color: Theme.surfaceText
                                         wrapMode: Text.WrapAnywhere
                                     }
                                     StyledText {
                                         width: parent.width
-                                        text: profileCard.isTu ? "University login saved in your login wallet. Reconnect without entering it again." : "Manage this profile in VPN settings."
+                                        text: "Manage this profile in VPN settings."
                                         color: Theme.surfaceVariantText
                                         font.pixelSize: Theme.fontSizeSmall
                                         wrapMode: Text.WordWrap
@@ -165,19 +156,11 @@ PluginComponent {
                                     width: parent.width
                                     text: profileCard.working ? "Working…" : profileCard.active ? "Disconnect" : "Connect"
                                     iconName: profileCard.active ? "link_off" : "vpn_key"
-                                    enabled: !root.busy && !DMSNetworkService.isBusy
-                                    onClicked: root.toggleProfile(profileCard.modelData)
+                                    enabled: !DMSNetworkService.isBusy
+                                    onClicked: DMSNetworkService.toggle(profileCard.modelData.uuid)
                                 }
                             }
                         }
-                    }
-
-                    StyledText {
-                        visible: DMSNetworkService.profiles.length === 0
-                        width: parent.width
-                        text: "No VPN profiles. Open VPN settings to import one."
-                        color: Theme.surfaceVariantText
-                        wrapMode: Text.WordWrap
                     }
 
                     DankButton {
