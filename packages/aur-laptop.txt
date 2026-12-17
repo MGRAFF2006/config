@@ -6,6 +6,9 @@ dux-search-bin
 dux-calendar-bin
 dux-greeter-bin
 
+# TU Dortmund VPN
+python-eduvpn-client # setup:network
+
 # Face unlock (greetd / DMS lock / SDDM via install-pam-keyring-howdy.sh)
 howdy-git
 
