@@ -1,8 +1,8 @@
 {
   "id": "tuVpn",
   "name": "TU Dortmund VPN",
-  "description": "Open eduVPN for TU Dortmund and manage other VPN profiles",
-  "version": "1.2.0",
+  "description": "Control TU eduVPN, switch tunnel profiles and disconnect on eduroam",
+  "version": "1.3.0",
   "author": "humunkulud",
   "type": "widget",
   "capabilities": [
@@ -12,7 +12,7 @@
   ],
   "component": "./TuVpn.qml",
   "icon": "vpn_lock",
-  "requires_dms": ">=1.6.3",
+  "requires_dms": ">=2.1.0",
   "permissions": [
     "process",
     "network"

@@ -3,23 +3,97 @@ import QtQuick.Layouts
 import Quickshell
 import qs.Common
 import qs.Services
-import qs.Widgets
+import qs.DCommon.Widgets
 import qs.Modules.Plugins
 
 PluginComponent {
     id: root
 
-    Ref { service: DMSNetworkService }
-
     readonly property string eduName: "eduVPN"
-    readonly property bool eduConnected: DMSNetworkService.activeNames.includes(eduName)
+    readonly property bool eduConnected: DMSNetworkService.vpnActive.some(v => v.name === eduName && v.state === "activated")
+    readonly property bool eduroam: DMSNetworkService.wifiConnected && DMSNetworkService.currentWifiSSID === "eduroam"
+    readonly property bool shouldDisconnect: eduroam && eduConnected
+    readonly property string helper: decodeURIComponent(Qt.resolvedUrl("control.py").toString().slice("file://".length))
+    property var session: ({})
+    property string pending: ""
+    property string failure: ""
+    readonly property bool busy: pending !== ""
+    readonly property bool ready: session.connected === eduConnected && !!session.profile
+
+    // DMS delivers connection events even while the menu is closed. No Wi-Fi scans.
+    onShouldDisconnectChanged: {
+        autoOff.retries = 2;
+        if (shouldDisconnect) autoOff.restart();
+        else autoOff.stop();
+    }
+    onEduConnectedChanged: {
+        failure = "";
+        refresh.restart();
+    }
+    Component.onCompleted: {
+        if (shouldDisconnect) autoOff.restart();
+    }
+    Timer {
+        id: autoOff
+        property int retries: 2
+        interval: retries === 2 ? 600 : 3000
+        onTriggered: {
+            if (!root.shouldDisconnect) return;
+            if (root.busy) restart();
+            else root.run("auto");
+        }
+    }
+    Timer {
+        id: refresh
+        interval: 250
+        onTriggered: {
+            if (!root.busy) root.run("status");
+        }
+    }
+
+    function run(action, mode) {
+        if (busy) return;
+        pending = action;
+        if (action !== "status") failure = "";
+        const command = ["python3", helper, action];
+        if (mode) command.push(mode);
+        Proc.runCommand("", command, stdout => {
+            pending = "";
+            let result;
+            try {
+                result = JSON.parse(stdout);
+            } catch (_) {
+                result = {error: "Could not read eduVPN status. Open the app to check."};
+            }
+            if (result.profile || action === "status") session = result;
+            // A Wi-Fi event can arrive before NetworkManager updates its active AP.
+            if (action === "auto" && shouldDisconnect && (result.connected || result.error) && autoOff.retries > 0) {
+                autoOff.retries--;
+                autoOff.restart();
+                return;
+            }
+            if (action === "auto" && result.connected && !result.error)
+                result.error = "Could not confirm eduroam. TU VPN is still active.";
+            if (result.error) {
+                failure = result.error;
+                if (action !== "status") ToastService.showError("TU Dortmund VPN", failure);
+            } else if (action !== "status") {
+                failure = "";
+            }
+            if (action !== "status") {
+                DMSNetworkService.getState();
+                refresh.restart();
+            }
+        }, 0, 220000, root);
+    }
+
     // eduVPN owns its temporary NetworkManager profile. Keep the old TU
     // connection out of the menu unless it needs to be disconnected.
     readonly property var otherProfiles: DMSNetworkService.profiles.filter(profile =>
         profile.name !== eduName && (profile.name !== "TU Dortmund Studierende" ||
         DMSNetworkService.activeUuids.includes(profile.uuid)))
-    popoutWidth: 480
-    popoutHeight: otherProfiles.length || DMSNetworkService.vpnError ? 430 : 210
+    popoutWidth: 430
+    popoutHeight: 420
 
     function openEduVpn() {
         Quickshell.execDetached(["eduvpn-gui"]);
@@ -27,7 +101,7 @@ PluginComponent {
 
     pillRightClickAction: () => root.openEduVpn()
     horizontalBarPill: Component {
-        DankIcon {
+        DIcon {
             name: DMSNetworkService.connected ? "vpn_lock" : "vpn_key_off"
             color: DMSNetworkService.connected ? Theme.primary : Theme.widgetIconColor
             size: root.iconSize
@@ -39,12 +113,27 @@ PluginComponent {
         PopoutComponent {
             id: popout
             property string expandedUuid: ""
+            property string choice: ""
+            readonly property string mode: choice || root.session.profile || "split-tunnel"
+            readonly property bool switching: root.eduConnected && mode !== root.session.profile
+            readonly property bool working: root.busy && root.pending !== "status"
+            function reload() {
+                choice = "";
+                if (!root.busy) root.failure = "";
+                root.run("status");
+            }
+            Component.onCompleted: reload()
+            Connections {
+                target: popout.parentPopout
+                function onShouldBeVisibleChanged() {
+                    if (popout.parentPopout.shouldBeVisible) popout.reload();
+                }
+            }
             headerText: "VPN"
-            detailsText: DMSNetworkService.connected ? "Active: " + DMSNetworkService.activeNames.join(", ") : "No active VPN"
-            showCloseButton: true
             headerActions: Component {
-                DankActionButton {
+                DActionButton {
                     iconName: "settings"
+                    tooltipText: "Manage VPN profiles"
                     onClicked: {
                         if (popout.closePopout) popout.closePopout();
                         PopoutService.openSettingsWithTab("network_vpn");
@@ -52,9 +141,9 @@ PluginComponent {
                 }
             }
 
-            DankFlickable {
+            DFlickable {
                 width: parent.width
-                height: root.popoutHeight - popout.headerHeight - popout.detailsHeight - Theme.spacingM
+                height: Math.min(contentHeight, root.popoutHeight - popout.headerHeight)
                 contentHeight: profilesColumn.implicitHeight
                 clip: true
 
@@ -63,22 +152,109 @@ PluginComponent {
                     width: parent.width
                     spacing: Theme.spacingM
 
+                    RowLayout {
+                        width: parent.width
+                        spacing: Theme.spacingM
+                        DIcon {
+                            name: root.eduConnected ? "vpn_lock" : "vpn_key_off"
+                            color: root.eduConnected ? Theme.primary : Theme.surfaceVariantText
+                            size: 26
+                        }
+                        Column {
+                            Layout.fillWidth: true
+                            spacing: Theme.spacingXS
+                            StyledText {
+                                text: "TU Dortmund"
+                                font.pixelSize: Theme.fontSizeLarge
+                                font.weight: Font.Medium
+                                color: Theme.surfaceText
+                            }
+                            StyledText {
+                                width: parent.width
+                                text: {
+                                    if (root.pending === "connect") return "Connecting…";
+                                    if (root.pending === "switch") return "Reconnecting…";
+                                    if (popout.working) return "Disconnecting…";
+                                    if (!root.eduConnected) return root.eduroam ? "Paused on eduroam" : "Disconnected";
+                                    if (!root.ready) return "Checking eduVPN…";
+                                    return "Connected · " + root.session.protocol + " · " + (root.session.profile === "full" ? "Full" : "Split");
+                                }
+                                color: root.eduConnected ? Theme.primary : Theme.surfaceVariantText
+                                wrapMode: Text.WordWrap
+                            }
+                        }
+                        DButton {
+                            text: "eduVPN"
+                            tooltipText: "Open eduVPN"
+                            iconName: "open_in_new"
+                            backgroundColor: Theme.surfaceLight
+                            textColor: Theme.surfaceText
+                            enabled: !popout.working
+                            onClicked: {
+                                if (popout.closePopout) popout.closePopout();
+                                root.openEduVpn();
+                            }
+                        }
+                    }
+
+                    DButtonGroup {
+                        width: parent.width
+                        fillWidth: true
+                        model: ["Split tunnel", "Full tunnel"]
+                        currentIndex: popout.mode === "full" ? 1 : 0
+                        enabled: root.ready && !root.busy && !root.eduroam && root.session.modes.length === 2
+                        onSelectionChanged: (index, selected) => {
+                            if (selected) popout.choice = index === 1 ? "full" : "split-tunnel";
+                        }
+                    }
+
                     StyledText {
                         width: parent.width
-                        visible: text.length > 0
-                        text: DMSNetworkService.vpnError
-                        color: Theme.error
+                        text: {
+                            if (root.eduroam) return "TU VPN disconnects automatically on eduroam.";
+                            if (popout.mode === "full") return "All traffic goes through TU. Some services may stop working.";
+                            return "Only TU traffic uses the VPN.";
+                        }
+                        color: popout.mode === "full" && !root.eduroam ? Theme.warning : Theme.surfaceVariantText
                         wrapMode: Text.WordWrap
                     }
 
-                    DankButton {
+                    RowLayout {
                         width: parent.width
-                        text: root.eduConnected ? "Manage eduVPN" : "Open eduVPN"
-                        iconName: root.eduConnected ? "vpn_lock" : "vpn_key"
-                        onClicked: {
-                            if (popout.closePopout) popout.closePopout();
-                            root.openEduVpn();
+                        spacing: Theme.spacingS
+                        DButton {
+                            Layout.fillWidth: true
+                            visible: root.eduConnected
+                            text: "Disconnect"
+                            iconName: "link_off"
+                            enabled: root.ready && !root.busy
+                            backgroundColor: Theme.surfaceLight
+                            textColor: Theme.surfaceText
+                            onClicked: root.run("disconnect")
                         }
+                        DButton {
+                            Layout.fillWidth: true
+                            visible: !root.eduConnected || popout.switching
+                            text: popout.switching ? "Reconnect" : "Connect"
+                            iconName: popout.switching ? "sync" : "vpn_key"
+                            enabled: root.ready && !root.busy && !root.eduroam && root.session.modes.includes(popout.mode)
+                            onClicked: root.run(popout.switching ? "switch" : "connect", popout.mode)
+                        }
+                    }
+
+                    StyledText {
+                        width: parent.width
+                        visible: root.eduConnected && root.ready && !!root.session.expires
+                        text: root.session.expires ? "Session expires " + Qt.formatDateTime(new Date(root.session.expires), "ddd, d MMM · HH:mm") : ""
+                        color: Theme.surfaceVariantText
+                        font.pixelSize: Theme.fontSizeSmall
+                    }
+                    StyledText {
+                        width: parent.width
+                        visible: text.length > 0
+                        text: root.failure || DMSNetworkService.vpnError
+                        color: Theme.error
+                        wrapMode: Text.WordWrap
                     }
 
                     Repeater {
@@ -106,7 +282,7 @@ PluginComponent {
                                 RowLayout {
                                     width: parent.width
                                     spacing: Theme.spacingS
-                                    DankIcon {
+                                    DIcon {
                                         name: profileCard.active ? "vpn_lock" : "vpn_key_off"
                                         color: profileCard.active ? Theme.primary : Theme.surfaceText
                                         size: 24
@@ -127,7 +303,7 @@ PluginComponent {
                                             font.pixelSize: Theme.fontSizeSmall
                                         }
                                     }
-                                    DankActionButton {
+                                    DActionButton {
                                         iconName: profileCard.expanded ? "expand_less" : "expand_more"
                                         onClicked: popout.expandedUuid = profileCard.expanded ? "" : profileCard.modelData.uuid
                                     }
@@ -152,26 +328,14 @@ PluginComponent {
                                     }
                                 }
 
-                                DankButton {
+                                DButton {
                                     width: parent.width
                                     text: profileCard.working ? "Working…" : profileCard.active ? "Disconnect" : "Connect"
                                     iconName: profileCard.active ? "link_off" : "vpn_key"
-                                    enabled: !DMSNetworkService.isBusy
+                                    enabled: !root.busy && !DMSNetworkService.isBusy
                                     onClicked: DMSNetworkService.toggle(profileCard.modelData.uuid)
                                 }
                             }
-                        }
-                    }
-
-                    DankButton {
-                        width: parent.width
-                        text: "Manage & import profiles"
-                        iconName: "settings"
-                        backgroundColor: Theme.surfaceLight
-                        textColor: Theme.surfaceText
-                        onClicked: {
-                            if (popout.closePopout) popout.closePopout();
-                            PopoutService.openSettingsWithTab("network_vpn");
                         }
                     }
                 }
