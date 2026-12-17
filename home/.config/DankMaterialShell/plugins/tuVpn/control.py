@@ -56,6 +56,17 @@ def status():
                 modes=modes, expires=server.get("expire_time", ""), error="")
 
 
+def require_closed_app():
+    # The GUI saves its in-memory profile again on exit. Check before disconnecting.
+    owner = subprocess.check_output(
+        ["busctl", "--user", "call", "org.freedesktop.DBus", "/org/freedesktop/DBus",
+         "org.freedesktop.DBus", "NameHasOwner", "s", "org.eduvpn.client"],
+        text=True, timeout=5, stderr=subprocess.DEVNULL,
+    )
+    if owner.strip() != "b false":
+        raise PanelError("Close the eduVPN window before switching profiles here.")
+
+
 def select_profile(mode):
     # The client library also supports changing the profile while disconnected.
     from eduvpn.variants import EDUVPN
@@ -90,6 +101,8 @@ def run(action, mode):
             raise PanelError("Select an available profile in eduVPN.")
         if on_eduroam():
             raise PanelError("TU VPN is paused on eduroam.")
+        if mode != info["profile"]:
+            require_closed_app()
         if action == "connect" and info["connected"]:
             raise PanelError("Already connected. Refresh the menu.")
     if action in ("disconnect", "switch"):
@@ -104,6 +117,7 @@ def run(action, mode):
     if action not in ("connect", "switch"):
         raise PanelError("Unknown VPN action.")
     if info["profile"] != mode:
+        require_closed_app()
         select_profile(mode)
     info = status()
     if info["connected"] or info["profile"] != mode or on_eduroam():

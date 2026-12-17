@@ -132,7 +132,8 @@ The laptop’s `tuVpn` widget uses DMS 2.1 and the AUR package
 Left-click the bar icon to connect or disconnect, see the active profile and
 session expiry, or choose **Split tunnel** (TU destinations) or **Full tunnel**
 (all traffic). Confirm a change with **Connect** or **Reconnect**.
-Changing a live connection briefly interrupts it. Use the app to renew access.
+Close the eduVPN window before switching profiles from the bar. Reconnecting
+briefly interrupts the tunnel. Use the app to renew access.
 
 While the widget is loaded, joining any Wi-Fi network named `eduroam` disconnects
 TU eduVPN. Leaving eduroam keeps the VPN off. The widget checks the active

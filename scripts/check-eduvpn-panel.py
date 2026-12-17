@@ -50,7 +50,10 @@ case "$1" in
     *) exit 1 ;;
 esac
 """)
-        for program in ("nmcli", "eduvpn-cli"):
+        (root / "busctl").write_text("""#!/bin/sh
+if [ -f gui ]; then echo "b true"; else echo "b false"; fi
+""")
+        for program in ("nmcli", "eduvpn-cli", "busctl"):
             (root / program).chmod(0o700)
         env.update(VPN_UUID=UUID, SSID="other")
         active = root / "active"
@@ -81,6 +84,13 @@ esac
         save("split-tunnel")
         run("connect", "unknown", error=True)
         assert not calls.read_text()
+        active.write_text(UUID + "\n")
+        (root / "gui").touch()
+        run("switch", "full", error=True)
+        assert not calls.read_text(), "Keep the tunnel active while the GUI owns the profile"
+        (root / "gui").unlink()
+        active.write_text("")
+
         # Exercise the installed client's profile setter on a disposable config.
         if importlib.util.find_spec("eduvpn"):
             active.write_text(UUID + "\n")
