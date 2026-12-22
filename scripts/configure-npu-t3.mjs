@@ -21,6 +21,8 @@ const instance = {
   enabled: true,
   environment: [
     ['OPENCODE_CONFIG_CONTENT', JSON.stringify(config)],
+    // Keep T3's Go usage check from reading the shared OpenCode credential store.
+    ['OPENCODE_AUTH_CONTENT', '{}'],
     ['OPENCODE_DISABLE_MODELS_FETCH', 'true'],
     ['OPENCODE_DISABLE_AUTOUPDATE', 'true'],
     ['OPENCODE_DISABLE_LSP_DOWNLOAD', 'true'],
@@ -91,7 +93,8 @@ try {
     await rpc('server.updateSettings', { patch: {}, providerInstanceMutation: { operation: 'remove', instanceId } });
   } else if (mode === '--apply') {
     await rpc('server.updateSettings', { patch: {}, providerInstanceMutation: {
-      operation: existing ? 'upsert' : 'create', instanceId, instance,
+      operation: existing ? 'upsert' : 'create', instanceId,
+      instance: { ...instance, usageAccess: existing?.usageAccess },
     } });
     await rpc('server.refreshProviders', { instanceId, refreshModels: true });
   }
@@ -100,7 +103,8 @@ try {
   const provider = server.providers.find(p => p.instanceId === instanceId);
   console.log(JSON.stringify({ instanceId, configured: Boolean(saved), enabled: saved?.enabled,
     provider: provider ? { installed: provider.installed, status: provider.status, auth: provider.auth,
-      models: provider.models, issues: provider.issues } : null }, null, 2));
+      models: provider.models, issues: provider.issues,
+      usageUnavailableReason: provider.usageLimits?.unavailable?.reason } : null }, null, 2));
   if (mode === '--apply') {
     const expected = Object.keys(config.provider.npu.models).map(model => `npu/${model}`);
     const actual = new Set(provider?.models?.map(model => model.slug));
