@@ -48,9 +48,15 @@ accessible to local processes; it is not bound to LAN or Tailscale interfaces.
 The provider setup uses T3's supported local authentication CLI and settings API.
 It issues a short-lived setup session and revokes it afterward. Its isolated
 OpenCode configuration is embedded in the provider instance; normal OpenCode
-configuration is unchanged. Registry refreshes, automatic updates, sharing and
-automatic LSP downloads are disabled for this instance so disconnected startup
-does not depend on them. Agent network tools remain enabled.
+configuration is unchanged. The instance supplies an empty `OPENCODE_AUTH_CONTENT`
+so T3 skips stored cloud credentials when checking OpenCode Go usage. If an
+older installation reports a Go usage error, reapply the provider setup above.
+The expected `usageUnavailableReason` is `unsupported` because local models
+have no Go quota.
+
+Registry refreshes, automatic updates, sharing and automatic LSP downloads
+are disabled for this instance so disconnected startup does not depend on them.
+Agent network tools remain enabled.
 
 ## Check and operate
 
