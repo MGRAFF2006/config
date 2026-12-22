@@ -65,3 +65,15 @@ login. Anyone with access to Usage in that T3 environment may see the balance.
 To remove it, delete the HTTP source in T3, stop the foreground process or run
 `systemctl --user disable --now t3-copilot-quota.service`, then remove the
 local token file if you no longer use it.
+
+## Optional desktop preview
+
+The laptop launcher can run a private desktop build from
+`~/.local/share/t3code/nightly-local` while its `t3code.desktop` version
+matches the installed nightly. The laptop's preview includes the quota card.
+The adapter works with the stock text view too.
+
+Quit T3 Code fully before switching builds. Run `T3CODE_STOCK=1 t3code`
+to skip the preview once, or move the preview directory aside to disable it.
+A different nightly automatically skips the preview. The installed package
+and your T3 settings stay in place.
