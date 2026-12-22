@@ -109,7 +109,7 @@ try {
     const expected = Object.keys(config.provider.npu.models).map(model => `npu/${model}`);
     const actual = new Set(provider?.models?.map(model => model.slug));
     if (!saved || !provider?.installed || provider.status !== 'ready' || expected.some(model => !actual.has(model))) {
-      throw new Error('T3 retained the configuration but could not discover both local models. Check OpenCode version and provider status.');
+      throw new Error('T3 retained the configuration but could not discover all configured local models. Check OpenCode version and provider status.');
     }
   }
   if (mode === '--remove' && saved) throw new Error('T3 did not remove the NPU provider');

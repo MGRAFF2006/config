@@ -99,6 +99,47 @@
               "reasoningEffort": "medium"
             }
           }
+        },
+        "gemma4-it:12b": {
+          "name": "Gemma 4 12B IT · NPU",
+          "tool_call": true,
+          "attachment": true,
+          "modalities": {
+            "input": [
+              "text",
+              "image"
+            ],
+            "output": [
+              "text"
+            ]
+          },
+          "limit": {
+            "context": 32768,
+            "output": 4096
+          },
+          "options": {
+            "reasoningEffort": "none"
+          },
+          "variants": {
+            "low": {
+              "disabled": true
+            },
+            "medium": {
+              "disabled": true
+            },
+            "high": {
+              "disabled": true
+            },
+            "xhigh": {
+              "disabled": true
+            },
+            "none": {
+              "reasoningEffort": "none"
+            },
+            "thinking": {
+              "reasoningEffort": "medium"
+            }
+          }
         }
       }
     }
