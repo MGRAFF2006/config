@@ -4,6 +4,13 @@
 set -euo pipefail
 
 appdir='/opt/t3code-bin'
+[[ -x "$appdir/t3code" ]] || appdir='/opt/t3code-nightly-bin'
+# Use a private UI build only while the matching nightly is installed.
+local_build="$HOME/.local/share/t3code/nightly-local"
+if [[ "${T3CODE_STOCK:-0}" != 1 && -x "$local_build/t3code" && -r "$local_build/resources/app.asar" ]] &&
+  cmp -s /opt/t3code-nightly-bin/t3code.desktop "$local_build/t3code.desktop"; then
+  appdir="$local_build"
+fi
 export APPDIR="$appdir"
 
 if [[ -z "${CODEX_CLI_PATH-}" ]] && command -v codex >/dev/null 2>&1; then
