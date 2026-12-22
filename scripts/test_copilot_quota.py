@@ -56,6 +56,15 @@ class QuotaDocumentTests(unittest.TestCase):
         self.assertEqual(windows["chat"]["usedPercent"], 25)
         self.assertEqual(windows["completions"]["usedPercent"], 90)
 
+    def test_legacy_count_beats_rounded_percentage(self):
+        snapshots = {
+            "premium_interactions": {"entitlement": 300, "remaining": 299, "percent_remaining": 99.7},
+        }
+        document = copilot_quota.quota_document({"quota_snapshots": snapshots})
+        (window,) = document["accounts"][0]["windows"]
+        self.assertIn("299 of 300", window["label"])
+        self.assertAlmostEqual(window["usedPercent"], 100 / 300, places=5)
+
     def test_legacy_requests_can_be_exhausted(self):
         snapshots = {
             "premium_interactions": {"entitlement": 300, "remaining": 0},

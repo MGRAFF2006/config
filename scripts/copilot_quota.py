@@ -40,22 +40,28 @@ def quota_document(data: dict, provider_id: str | None = None) -> dict:
         limit = quota.get("entitlement")
         if not number(limit) or limit <= 0:
             continue
-        # The integer "remaining" can lose fractional AI credits.
-        left = quota.get("quota_remaining")
-        if not number(left):
-            percent = quota.get("percent_remaining")
-            left = limit * percent / 100 if number(percent) else quota.get("remaining")
-        if not number(left):
-            continue
-        left = max(0, min(left, limit))
-        if key != "completions" and quota.get("token_based_billing"):
+        credits = key != "completions" and quota.get("token_based_billing")
+        if credits:
             name = "AI credits"
-        count = f"{left:,.2f}".rstrip("0").rstrip(".")
+        # Whole request counts are exact, but integer credits can truncate a fraction.
+        left = quota.get("quota_remaining")
+        percent = quota.get("percent_remaining")
+        if not number(left) and (not credits or not number(percent)):
+            left = quota.get("remaining")
+        if number(left):
+            left = max(0, min(left, limit))
+            percent = 100 * left / limit
+            count = f"{left:,.2f}".rstrip("0").rstrip(".")
+            label = f"{name} · {count} of {limit:,} left"
+        elif number(percent) and 0 <= percent <= 100:
+            label = f"{name} · {limit:,} included"
+        else:
+            continue
         window = {
             "id": key,
             "kind": "monthly",
-            "label": f"{name} · {count} of {limit:,} left",
-            "usedPercent": round(100 * (limit - left) / limit, 6),
+            "label": label,
+            "usedPercent": round(100 - percent, 6),
         }
         if resets_at:
             window["resetsAt"] = resets_at
