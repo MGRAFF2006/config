@@ -45,6 +45,8 @@ jobs:
           persist-credentials: false
       - name: Install check tools
         run: sudo apt-get update && sudo apt-get install -y shellcheck rsync tmux lua5.4 python3-gi
+      - name: Check Copilot quota source
+        run: python3 scripts/test_copilot_quota.py
       - name: Check config and deployment
         run: python3 scripts/check-config.py
       - name: Check per-monitor workspace focus
