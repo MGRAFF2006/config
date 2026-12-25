@@ -93,6 +93,10 @@ It tests SSH settings, Bluetooth system-file backups, DMS initialization, packag
 journaling and rollback, repeated runs, previews, and package-failure handling. It does
 not validate PAM behavior, display sessions, remote hosts, or package availability.
 
+`python3 scripts/check-package-availability.py` looks up every listed Arch package
+in the current repositories and the AUR. It needs a network connection, runs on any
+machine and installs nothing. Run it before a fresh setup and after editing the lists.
+
 [GitHub Actions](.github/workflows/validate.yml) runs the same check on relevant
 pushes and pull requests, or manually. It uses a hosted runner and read-only
 repository permissions; it needs no machine credentials or homelab connection.
@@ -162,6 +166,7 @@ config/
 │   ├── aur-common.txt      # AUR packages on both
 │   ├── aur-desktop.txt     # Desktop-only AUR
 │   ├── aur-laptop.txt      # Laptop-only AUR
+│   ├── study.txt           # Optional academic tools (aur-study.txt from the AUR)
 │   └── remove-desktop.txt  # Packages removed during PC cleanup
 ├── home/
 │   ├── .zshrc              # ZSH loader (sources ~/.config/zshrc/*.zsh)

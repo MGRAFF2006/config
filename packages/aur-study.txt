@@ -1,0 +1,3 @@
+# Optional AUR package used with study.txt.
+# Install with: yay -S --needed - < aur-study.txt
+python-astroquery
