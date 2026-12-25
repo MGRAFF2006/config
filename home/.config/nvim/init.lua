@@ -938,6 +938,8 @@ require('lazy').setup({
     build = ':TSUpdate',
     config = function()
       local treesitter = require 'nvim-treesitter'
+      -- Adds the parser directory to the runtime path even before it exists.
+      treesitter.setup { install_dir = vim.fn.stdpath 'data' .. '/site' }
       -- Parsers are compiled with the tree-sitter CLI. Without it Neovim keeps its bundled ones.
       local can_install = vim.fn.executable 'tree-sitter' == 1
       if can_install then

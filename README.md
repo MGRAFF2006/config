@@ -256,7 +256,7 @@ authentication, application state, and chats stay machine-local.
 ## Manual Steps After Install
 
 1. **Syncthing**: Visit `http://localhost:8384`, add the other machine's device ID
-2. **Neovim**: Run `nvim` — lazy.nvim auto-installs plugins on first launch
+2. **Neovim**: Run `nvim` — lazy.nvim auto-installs plugins on first launch. Run `:Lazy sync` if an existing install reports an nvim-treesitter error after an update
 3. **Docker**: Log out and back in for group membership to take effect
 4. **Fonts**: The machine package lists install MesloLGS Nerd Font (laptop) or JetBrainsMono Nerd Font (desktop)
 5. **DWM** (desktop only): Build from `~/dwm/` or clone from `git.suckless.org/dwm`
