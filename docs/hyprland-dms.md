@@ -272,7 +272,7 @@ with an error and changes no PAM or Howdy file. The error says whether
 the rename leaves the new settings in place. PAM files written after it are not
 rolled back on a later failure; their `.backup-*` copies stay.
 
-The guarded `howdy-lock-2.1.patch` starts one face attempt after the display
+The guarded `howdy-lock-2.1.patch` (`howdy-lock-2.2.patch` for DMS 2.2.1) starts one face attempt after the display
 turns back on, after a resume from sleep, or after a key press or click on the
 lock screen. Locking alone does not start the camera, so a manual lock with the
 display on stays locked while you are still in front of it. A suspend that DMS
@@ -318,7 +318,7 @@ The installer replaces `greetd`, `sddm`, `dankshell`, `sudo` and `polkit-1`
 whatever they contain (each with a `.backup-<stamp>` copy), so it also applies
 over a hand-edited password-only `greetd` or `dankshell`. It never edits
 `system-auth`. Face unlock on the lock screen also needs the staged
-`howdy-lock-2.1.patch`; with a password-only `dankshell` that patch stays
+`howdy-lock` patch for the installed DMS version; with a password-only `dankshell` that patch stays
 inactive.
 
 Howdy needs a working `python-dlib`. If its import fails after an upgrade,

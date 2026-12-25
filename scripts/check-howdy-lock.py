@@ -48,7 +48,7 @@ def pinned_password_field(source):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--source-dir', type=Path, required=True, help='Pristine DMS v2.1.2 UI')
+    parser.add_argument('--source-dir', type=Path, required=True, help='Pristine UI of a supported DMS version')
     parser.add_argument('--unpatched', action='store_true', help='Demonstrate the automatic-start regression against pristine UI')
     args = parser.parse_args()
     spec = importlib.util.spec_from_file_location('dms_stage', ROOT / 'scripts/configure-dms-smooth-sliders.py')
@@ -102,7 +102,14 @@ QtObject {
 ''',
             'PamResult': 'pragma Singleton\nimport QtQml\nQtObject { enum Results { Success, Error, MaxTries, Failed } }\n',
         }, ('PamResult',))
+        # DMS 2.2 names its timer lengths; use the production values.
+        timing = {}
+        if (source / 'Common/Timing.qml').exists():
+            timing['Timing'] = (source / 'Common/Timing.qml').read_text()
+            tokens = (source / 'DCommon/Common/TimingTokens.qml').read_text()
+            write_module(imports, 'qs.DCommon.Common', {'TimingTokens': tokens})
         write_module(imports, 'qs.Common', {
+            **timing,
             'SettingsData': '''pragma Singleton
 import QtQml
 QtObject {
@@ -119,13 +126,14 @@ QtObject {
     property int maxFprintTries: 3
     property bool pamFilePresent: true
     property string pamText: ""
+    function refreshAuthAvailability() {}
 }
 ''',
             'AdminPolicy': 'pragma Singleton\nimport QtQml\nQtObject { property bool disableCustomLockPam: false }\n',
             'Paths': 'pragma Singleton\nimport QtQml\nQtObject { property string state: "/inert-state"; function strip(path) { return path; } }\n',
             'Log': 'pragma Singleton\nimport QtQml\nQtObject { function scoped(name) { return { warn: function(message) {} }; } }\n',
             'Theme': 'pragma Singleton\nimport QtQml\nQtObject { property real spacingM: 12; property real spacingXXS: 2 }\n',
-        }, ('SettingsData', 'AdminPolicy', 'Paths', 'Log', 'Theme'))
+        }, ('SettingsData', 'AdminPolicy', 'Paths', 'Log', 'Theme', *timing))
         write_module(imports, 'qs.Services', {
             'SessionService': '''pragma Singleton
 import QtQml
