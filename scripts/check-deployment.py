@@ -9,6 +9,30 @@ import subprocess
 import tempfile
 
 
+def check_installer_prerequisites(repo, root):
+    home = root / "fresh home"
+    home.mkdir()
+    tools = root / "bootstrap tools"
+    tools.mkdir()
+    for tool in ("bash", "dirname", "awk", "sort", "realpath", "readlink", "basename"):
+        (tools / tool).symlink_to(shutil.which(tool))
+    env = {"HOME": str(home), "PATH": str(tools)}
+    preview = ["bash", str(repo / "scripts/install.sh"), "laptop", "--dry-run"]
+
+    missing = subprocess.run(preview, env=env, text=True, capture_output=True)
+    assert missing.returncode == 1, missing.stderr
+    assert "python3" in missing.stderr, missing.stderr
+    assert "sudo pacman -Syu --needed python" in missing.stderr, missing.stderr
+    assert not missing.stdout, "Printed a partial plan before checking Python"
+    assert not list(home.iterdir())
+
+    (tools / "python3").symlink_to(shutil.which("python3"))
+    ready = subprocess.run(preview, env=env, text=True, capture_output=True)
+    assert ready.returncode == 0, ready.stderr
+    assert "ADD managed SSH includes" in ready.stdout, ready.stdout
+    assert not list(home.iterdir())
+
+
 def main():
     source = Path(__file__).resolve().parents[1]
     with tempfile.TemporaryDirectory(prefix="config-deployment-") as directory:
@@ -24,15 +48,18 @@ def main():
         (repo / "scripts").mkdir()
         for name in ("install.sh", "link-home.sh", "install-agent-kit.sh", "install-bluetooth-config.sh", "configure-ssh.py"):
             shutil.copy2(source / "scripts" / name, repo / "scripts" / name)
+        check_installer_prerequisites(repo, root)
         binaries = root / "bin"
         binaries.mkdir()
         # Preview/check must never call system managers. Kit readiness probes are read-only.
-        for tool in ("systemctl", "tailscale", "syncthing", "codex", "sudo", "yay"):
+        for tool in ("systemctl", "tailscale", "syncthing", "codex", "sudo", "yay", "pacman-conf"):
             stub = binaries / tool
             if tool in ("systemctl", "tailscale"):
                 body = 'case "$*" in "--user is-active syncthing.service"|status) exit 0;; esac\nexit 99\n'
             elif tool in ("sudo", "yay"):
                 body = "exit 99\n"
+            elif tool == "pacman-conf":
+                body = "printf 'core\\nextra\\nmultilib\\n'\n"
             else:
                 body = "exit 0\n"
             stub.write_text("#!/bin/sh\n" + body)
@@ -228,6 +255,10 @@ def main():
             assert (home / ".zshrc").read_text() == "original shell\n"
             assert not (home / ".local").exists()
             run("install.sh", machine, expected=99)
+            repositories = (binaries / "pacman-conf").read_text()
+            (binaries / "pacman-conf").write_text("#!/bin/sh\nprintf 'core\\nextra\\n'\n")
+            assert "multilib" in run("install.sh", machine, expected=1).stderr
+            (binaries / "pacman-conf").write_text(repositories)
             assert not (home / ".local").exists()  # A package failure stops deployment.
             run("link-home.sh", machine)
             backups = list((home / ".local/share/config-link-backups").iterdir())

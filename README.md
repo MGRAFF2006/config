@@ -53,8 +53,13 @@ Start with a working Arch installation, networking, a normal user, and sudo.
 Disk layout, bootloader installation, encryption, and restoring secrets remain
 outside this installer.
 
+Install Git to clone the repository and Python to preview SSH changes.
+Both the dry run and the installation need Python before package setup begins.
+The package lists also need the `[multilib]` repository, which a new Arch
+installation leaves commented out in `/etc/pacman.conf`.
+
 ```bash
-sudo pacman -Syu --needed git
+sudo pacman -Syu --needed git python
 git clone https://github.com/MGRAFF2006/config ~/Documents/config
 cd ~/Documents/config
 bash scripts/install.sh laptop --dry-run
@@ -89,6 +94,10 @@ and deployment into temporary homes for both workstation and the headless profil
 It tests SSH settings, Bluetooth system-file backups, DMS initialization, package
 journaling and rollback, repeated runs, previews, and package-failure handling. It does
 not validate PAM behavior, display sessions, remote hosts, or package availability.
+
+`python3 scripts/check-package-availability.py` looks up every listed Arch package
+in the current repositories and the AUR. It needs a network connection, runs on any
+machine and installs nothing. Run it before a fresh setup and after editing the lists.
 
 [GitHub Actions](.github/workflows/validate.yml) runs the same check on relevant
 pushes and pull requests, or manually. It uses a hosted runner and read-only
@@ -159,6 +168,7 @@ config/
 │   ├── aur-common.txt      # AUR packages on both
 │   ├── aur-desktop.txt     # Desktop-only AUR
 │   ├── aur-laptop.txt      # Laptop-only AUR
+│   ├── study.txt           # Optional academic tools (aur-study.txt from the AUR)
 │   └── remove-desktop.txt  # Packages removed during PC cleanup
 ├── home/
 │   ├── .zshrc              # ZSH loader (sources ~/.config/zshrc/*.zsh)
@@ -246,7 +256,7 @@ authentication, application state, and chats stay machine-local.
 ## Manual Steps After Install
 
 1. **Syncthing**: Visit `http://localhost:8384`, add the other machine's device ID
-2. **Neovim**: Run `nvim` — lazy.nvim auto-installs plugins on first launch
+2. **Neovim**: Run `nvim` — lazy.nvim auto-installs plugins on first launch. Run `:Lazy sync` if an existing install reports an nvim-treesitter error after an update
 3. **Docker**: Log out and back in for group membership to take effect
 4. **Fonts**: The machine package lists install MesloLGS Nerd Font (laptop) or JetBrainsMono Nerd Font (desktop)
 5. **DWM** (desktop only): Build from `~/dwm/` or clone from `git.suckless.org/dwm`

@@ -2,7 +2,6 @@
 # Full TeX Live is large; install only when needed.
 okular
 pdfpc
-python-astroquery
 python-uncertainties
 texlive-basic
 texlive-bibtexextra

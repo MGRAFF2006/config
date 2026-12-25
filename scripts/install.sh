@@ -26,6 +26,12 @@ case "$machine" in
   *) echo "Unknown machine: $machine" >&2; exit 2 ;;
 esac
 
+# The linker uses Python even when it only previews SSH changes.
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "The SSH preview requires python3. Run 'sudo pacman -Syu --needed python' and retry." >&2
+  exit 1
+fi
+
 read_packages() {
   awk '{sub(/#.*/, ""); if (NF) print $1}' "$@" | sort -u
 }
@@ -45,6 +51,10 @@ fi
 [[ "$EUID" -ne 0 ]] || { echo "Run as your normal user, with sudo available" >&2; exit 1; }
 if ! grep -qx 'ID=arch' /etc/os-release; then
   echo "This installer is for Arch Linux; use setup-homelab-dev.sh on the Debian VM" >&2
+  exit 1
+fi
+if ! pacman-conf --repo-list | grep -x multilib >/dev/null; then
+  echo "Steam and the 32-bit drivers need the multilib repository. Uncomment [multilib] and its Include line in /etc/pacman.conf, then retry." >&2
   exit 1
 fi
 # Verify link sources before any package or service changes.
