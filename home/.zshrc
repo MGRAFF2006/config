@@ -24,3 +24,6 @@ unset _host_config _machine_type
 
 # Load any personal customizations (not tracked in git)
 [[ -f ~/.zshrc_custom ]] && source ~/.zshrc_custom
+
+# Vite+ writes this file when it is installed (https://viteplus.dev).
+if [[ -r "$HOME/.config/vite-plus/env" ]]; then source "$HOME/.config/vite-plus/env"; fi
