@@ -52,12 +52,14 @@ def main():
         binaries = root / "bin"
         binaries.mkdir()
         # Preview/check must never call system managers. Kit readiness probes are read-only.
-        for tool in ("systemctl", "tailscale", "syncthing", "codex", "sudo", "yay"):
+        for tool in ("systemctl", "tailscale", "syncthing", "codex", "sudo", "yay", "pacman-conf"):
             stub = binaries / tool
             if tool in ("systemctl", "tailscale"):
                 body = 'case "$*" in "--user is-active syncthing.service"|status) exit 0;; esac\nexit 99\n'
             elif tool in ("sudo", "yay"):
                 body = "exit 99\n"
+            elif tool == "pacman-conf":
+                body = "printf 'core\\nextra\\nmultilib\\n'\n"
             else:
                 body = "exit 0\n"
             stub.write_text("#!/bin/sh\n" + body)
@@ -253,6 +255,10 @@ def main():
             assert (home / ".zshrc").read_text() == "original shell\n"
             assert not (home / ".local").exists()
             run("install.sh", machine, expected=99)
+            repositories = (binaries / "pacman-conf").read_text()
+            (binaries / "pacman-conf").write_text("#!/bin/sh\nprintf 'core\\nextra\\n'\n")
+            assert "multilib" in run("install.sh", machine, expected=1).stderr
+            (binaries / "pacman-conf").write_text(repositories)
             assert not (home / ".local").exists()  # A package failure stops deployment.
             run("link-home.sh", machine)
             backups = list((home / ".local/share/config-link-backups").iterdir())

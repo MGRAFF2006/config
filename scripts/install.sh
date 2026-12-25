@@ -53,6 +53,10 @@ if ! grep -qx 'ID=arch' /etc/os-release; then
   echo "This installer is for Arch Linux; use setup-homelab-dev.sh on the Debian VM" >&2
   exit 1
 fi
+if ! pacman-conf --repo-list | grep -x multilib >/dev/null; then
+  echo "Steam and the 32-bit drivers need the multilib repository. Uncomment [multilib] and its Include line in /etc/pacman.conf, then retry." >&2
+  exit 1
+fi
 # Verify link sources before any package or service changes.
 bash "$repo_root/scripts/link-home.sh" "$machine" --dry-run >/dev/null
 # Arch supports complete upgrades rather than partial upgrades.

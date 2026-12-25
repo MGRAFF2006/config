@@ -55,6 +55,8 @@ outside this installer.
 
 Install Git to clone the repository and Python to preview SSH changes.
 Both the dry run and the installation need Python before package setup begins.
+The package lists also need the `[multilib]` repository, which a new Arch
+installation leaves commented out in `/etc/pacman.conf`.
 
 ```bash
 sudo pacman -Syu --needed git python

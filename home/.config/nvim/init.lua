@@ -960,7 +960,7 @@ require('lazy').setup({
             vim.treesitter.start(event.buf, lang)
             if filetype == 'ruby' then
               vim.bo[event.buf].syntax = 'ON' -- Ruby indentation needs regex highlighting.
-            else
+            elseif vim.treesitter.query.get(lang, 'indents') then
               vim.bo[event.buf].indentexpr = "v:lua.require'nvim-treesitter'.indentexpr()"
             end
           end
