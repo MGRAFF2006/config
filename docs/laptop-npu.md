@@ -4,9 +4,14 @@ The Ryzen AI 7 350 has an XDNA2 NPU. FastFlowLM runs NPU-specific models locally
 T3's **Laptop NPU** provider uses OpenCode as its coding harness. Choose it in a
 new thread's provider selector, then choose **Qwen3.5 4B · NPU** (the default),
 **Qwen3.5 9B · NPU** or **Gemma 4 12B IT · NPU**. All three models use a
-32,768-token context and need more supervision than cloud coding models.
+65,536-token context and need more supervision than cloud coding models.
 **Reasoning: None** is the default; **Thinking** enables longer internal
 reasoning. FastFlowLM does not provide distinct low/medium/high reasoning budgets.
+
+OpenCode reserves 4,096 tokens for a response, so automatic compaction starts
+around 61,440 tokens. It keeps older tool outputs in the saved session. A
+summary can still omit details from the model’s active context. Longer prompts
+take more time and memory to process.
 
 Internet tools remain available. Local inference works without internet once
 the runtime, harness and models are installed; the models do not become cloud
