@@ -1,2 +1,5 @@
 # Noninteractive SSH and interactive shells use the same tool entry points.
 export PATH="$HOME/.local/bin:$HOME/.local/share/mise/shims:$HOME/.cargo/bin:$PATH"
+
+# Vite+ writes this file when it is installed (https://viteplus.dev).
+if [[ -r "$HOME/.config/vite-plus/env" ]]; then source "$HOME/.config/vite-plus/env"; fi

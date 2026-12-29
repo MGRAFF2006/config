@@ -90,6 +90,7 @@ nodejs
 npm
 go
 neovim
+tree-sitter-cli
 shellcheck
 
 # Editors / IDEs

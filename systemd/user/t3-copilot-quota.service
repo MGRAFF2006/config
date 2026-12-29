@@ -1,0 +1,12 @@
+[Unit]
+Description=Local GitHub Copilot quota source for T3 Code
+
+[Service]
+ExecStart=/usr/bin/python3 %h/Documents/config/scripts/copilot_quota.py --provider-id github_copilot
+Restart=on-failure
+RestartSec=10
+UMask=0077
+NoNewPrivileges=true
+
+[Install]
+WantedBy=default.target

@@ -2,11 +2,16 @@
 
 The Ryzen AI 7 350 has an XDNA2 NPU. FastFlowLM runs NPU-specific models locally;
 T3's **Laptop NPU** provider uses OpenCode as its coding harness. Choose it in a
-new thread's provider selector, then choose **Qwen3.5 4B · NPU** for lighter tasks
-or **Qwen3.5 9B · NPU** for more demanding work. These small models have a 32,768
-token context and need more supervision than cloud coding models.
+new thread's provider selector, then choose **Qwen3.5 4B · NPU** (the default),
+**Qwen3.5 9B · NPU** or **Gemma 4 12B IT · NPU**. All three models use a
+65,536-token context and need more supervision than cloud coding models.
 **Reasoning: None** is the default; **Thinking** enables longer internal
 reasoning. FastFlowLM does not provide distinct low/medium/high reasoning budgets.
+
+OpenCode reserves 4,096 tokens for a response, so automatic compaction starts
+around 61,440 tokens. It keeps older tool outputs in the saved session. A
+summary can still omit details from the model’s active context. Longer prompts
+take more time and memory to process.
 
 Internet tools remain available. Local inference works without internet once
 the runtime, harness and models are installed; the models do not become cloud
@@ -28,18 +33,19 @@ compatible local plugin package described in
 before starting inference. Rebuild it against a changed XRT version; do not
 replace the kernel driver to repair a userspace library error.
 
-Download the prepared NPU models (about 3.2 GiB and 7.6 GiB):
+Download the prepared NPU models (about 3.2 GiB, 7.7 GiB and 8.8 GiB):
 
 ```bash
 FLM_DISABLE_UPDATE_CHECK=1 flm pull qwen3.5:4b
 FLM_DISABLE_UPDATE_CHECK=1 flm pull qwen3.5:9b
+FLM_DISABLE_UPDATE_CHECK=1 flm pull gemma4-it:12b
 bash scripts/install-npu-service.sh --apply humunkulud
 node scripts/configure-npu-t3.mjs --apply
 ```
 
 The system service runs as `humunkulud`, binds `127.0.0.1:52625`, and raises only
 its own memory-lock limit. It starts without loading a model and loads/switches
-models on demand. The model family's NPU backend is explicitly selected with
+models on demand. The NPU backend is explicitly selected with
 `--backend flm` (the similarly named `flm_npu` backend is not accepted by Qwen3.5).
 Reapplying the service installer restarts inference; finish active turns first.
 Models stay outside Git in `~/.config/flm/models`. The API is unauthenticated and
@@ -48,9 +54,15 @@ accessible to local processes; it is not bound to LAN or Tailscale interfaces.
 The provider setup uses T3's supported local authentication CLI and settings API.
 It issues a short-lived setup session and revokes it afterward. Its isolated
 OpenCode configuration is embedded in the provider instance; normal OpenCode
-configuration is unchanged. Registry refreshes, automatic updates, sharing and
-automatic LSP downloads are disabled for this instance so disconnected startup
-does not depend on them. Agent network tools remain enabled.
+configuration is unchanged. The instance supplies an empty `OPENCODE_AUTH_CONTENT`
+so T3 skips stored cloud credentials when checking OpenCode Go usage. If an
+older installation reports a Go usage error, reapply the provider setup above.
+The expected `usageUnavailableReason` is `unsupported` because local models
+have no Go quota.
+
+Registry refreshes, automatic updates, sharing and automatic LSP downloads
+are disabled for this instance so disconnected startup does not depend on them.
+Agent network tools remain enabled.
 
 ## Check and operate
 
@@ -85,8 +97,9 @@ sudo rm /etc/systemd/system/flm@.service
 sudo systemctl daemon-reload
 ```
 
-`flm remove qwen3.5:4b` and `flm remove qwen3.5:9b` remove their downloads if
-wanted. Uninstalling the integration does not require removing XRT packages.
+`flm remove qwen3.5:4b`, `flm remove qwen3.5:9b` and `flm remove gemma4-it:12b`
+remove their respective downloads. Uninstalling the integration does not require
+removing XRT packages.
 
 Powered by [FastFlowLM](https://github.com/ROCm/FastFlowLM). See the
 [Linux NPU setup guide](https://lemonade-server.ai/flm_npu_linux.html) for the

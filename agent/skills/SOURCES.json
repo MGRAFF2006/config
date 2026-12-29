@@ -162,6 +162,10 @@
     "xlsx": {
       "origin": "adapted",
       "upstream": "anthropic-documents"
+    },
+    "youtube-insights": {
+      "origin": "personal",
+      "basis": "Read public YouTube captions and selected frames for timestamped, project-specific analysis."
     }
   },
   "adaptationReferences": [

@@ -1,8 +1,8 @@
 {
   "id": "tuVpn",
-  "name": "TU Dortmund VPN",
-  "description": "VPN profiles and TU Dortmund reconnect using the login wallet",
-  "version": "1.1.0",
+  "name": "TU Dortmund and Mullvad VPN",
+  "description": "Control Mullvad and TU eduVPN, switch TU profiles and disconnect TU on eduroam",
+  "version": "1.4.0",
   "author": "humunkulud",
   "type": "widget",
   "capabilities": [
@@ -12,7 +12,7 @@
   ],
   "component": "./TuVpn.qml",
   "icon": "vpn_lock",
-  "requires_dms": ">=1.6.3",
+  "requires_dms": ">=2.1.0",
   "permissions": [
     "process",
     "network"

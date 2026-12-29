@@ -81,8 +81,16 @@ def main():
     for key in SETTINGS:
         json.loads(ipc("settings", "get", key))
     widgets = json.loads(ipc("settings", "get", "controlCenterWidgets"))
-    widgets = [w for w in widgets if (w.get("id") if isinstance(w, dict) else w) != "idleInhibitor"]
-    widgets.append({"id": "idleInhibitor", "enabled": True, "w": 4, "h": 1})
+    ids = [w.get("id") if isinstance(w, dict) else w for w in widgets]
+    if "idleInhibitor" not in ids:
+        # Share Do Not Disturb's row; appending would strand it beside the trailing Edit button.
+        if "doNotDisturb" in ids:
+            position = ids.index("doNotDisturb") + 1
+            if isinstance(widgets[position - 1], dict) and widgets[position - 1].get("w") == 8:
+                widgets[position - 1]["w"] = 4
+        else:
+            position = len(widgets)
+        widgets.insert(position, {"id": "idleInhibitor", "enabled": True, "w": 4, "h": 1})
     print("Dim at 2 min to 20%; display off at 3 min; lock at 5 min; suspend at 15/30 min (battery/AC).")
     print("Lid close suspends unless Keep Awake is on. Manual lock turns the display off after 20 s.")
     if not args.apply:

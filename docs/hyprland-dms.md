@@ -128,6 +128,28 @@ the displayed interface, clears traffic history on connection changes, and
 refreshes without overlapping requests. It never retrieves Wi-Fi passwords.
 Run `python3 scripts/check-dms-network-status.py` for the focused logic checks.
 
+The laptop’s `tuVpn` widget uses DMS 2.1 and the AUR package
+`python-eduvpn-client`. Right-click to open eduVPN. Sign in once under
+**Institute Access → TU Dortmund University** and approve the device.
+Left-click the bar icon to connect or disconnect, see the active profile and
+session expiry, or choose **Split tunnel** (TU destinations) or **Full tunnel**
+(all traffic). Confirm a change with **Connect** or **Reconnect**.
+Close the eduVPN window before switching profiles from the bar. Reconnecting
+briefly interrupts the tunnel. Use the app to renew access.
+
+While the widget is loaded, joining any Wi-Fi network named `eduroam` disconnects
+TU eduVPN. Leaving eduroam keeps the VPN off. The widget checks the active
+SSID, university and connection UUID before disconnecting. The old OpenConnect
+profile stays hidden unless active. Other VPNs keep their own controls.
+Run `python3 scripts/check-eduvpn-panel.py` for offline tests.
+
+The same menu shows Mullvad status from `mullvad status --json listen`.
+Use **Start service** if its daemon is stopped. This starts it for the current
+boot and leaves its startup policy unchanged. **Sign in** opens Mullvad for
+account setup. Once signed in, use **Connect** and **Disconnect** in the bar,
+or open the app to choose a server. Disconnect one VPN before connecting
+the other. The eduroam rule applies only to TU eduVPN.
+
 Audio uses DMS's standard volume, output, and input controls directly against
 PipeWire/WirePlumber. There are no persistent virtual sinks or automatic
 per-application routes.

@@ -7,6 +7,7 @@ from pathlib import Path
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from urllib.parse import unquote, urlsplit
 
@@ -50,6 +51,8 @@ def main():
     source = Path(__file__).resolve().with_name("install-agent-kit.sh")
     agent_source = source.parent.parent / "agent"
     check_sources(agent_source)
+    youtube_tests = agent_source / "skills/youtube-insights/scripts/test_youtube.py"
+    subprocess.run([sys.executable, "-B", str(youtube_tests)], check=True)
     with tempfile.TemporaryDirectory(prefix="agent-kit-check-") as directory:
         root = Path(directory)
         # Missing provenance must fail even when installation would discover the skill.
