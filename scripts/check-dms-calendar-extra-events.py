@@ -18,7 +18,7 @@ def main():
     parser.add_argument("--source-dir", type=Path, help="Pristine DMS UI; defaults to the running shell's dms.path")
     parser.add_argument("--unpatched", action="store_true", help="Reproduce the failure against pristine components")
     parser.add_argument("--evidence", type=Path, help="Save the rendered fixture as a PNG")
-    parser.add_argument("--evidence-phase", type=int, choices=range(6), default=0, help="Scenario to render as evidence (0 short, 2 roomy, 5 narrow)")
+    parser.add_argument("--evidence-phase", type=int, choices=range(8), default=0, help="Scenario to render as evidence (0 short, 2 roomy, 5 narrow)")
     args = parser.parse_args()
     spec = importlib.util.spec_from_file_location("launcher_check", Path(__file__).with_name("check-dms-launcher-text.py"))
     helpers = importlib.util.module_from_spec(spec)

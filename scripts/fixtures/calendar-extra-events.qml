@@ -14,7 +14,9 @@ ShellRoot {
         { width: 520, height: 360, scale: 1.0 },
         { width: 300, height: 220, scale: 1.15, weeks: true },
         { width: 520, height: 420, scale: 1.15, weeks: true },
-        { width: 300, height: 420, scale: 1.15, weeks: true }
+        { width: 300, height: 420, scale: 1.15, weeks: true },
+        { width: 300, height: 220, scale: 1.50, weeks: true },
+        { width: 520, height: 420, scale: 1.50 }
     ]
     readonly property var palette: ["#e53935", "#43a047", "#1e88e5", "#fdd835", "#8e24aa", "#00acc1", "#f4511e", "#6d4c41", "#3949ab", "#c0ca33", "#d81b60", "#546e7a"]
     readonly property date anchorDate: new Date(2026, 10, 15, 12)
@@ -136,6 +138,8 @@ ShellRoot {
                     return;
                 if (!root.check(day.font.pixelSize === Theme.fontSizeMedium, "date uses scaled font: " + where))
                     return;
+                if (!root.check(!day.truncated && day.lineCount === 1 && day.contentWidth <= cell.width + 0.5,
+                        "day remains legible: " + where)) return;
                 const dayBox = day.mapToItem(cell, 0, 0);
                 const dayTop = dayBox.y + (day.height - day.contentHeight) / 2;
                 const dayBottom = dayTop + day.contentHeight;
@@ -165,7 +169,7 @@ ShellRoot {
                     labelsShown++;
                 }
             }
-            if ((root.phase === 2 || root.phase === 4) && !root.check(labelsShown === labelsExpected && labelsShown > 0, "roomy cells still show every +N count"))
+            if ((root.phase === 2 || root.phase === 4 || root.phase === 7) && !root.check(labelsShown === labelsExpected && labelsShown > 0, "roomy cells still show every +N count"))
                 return;
             console.warn("CALENDAR_EXTRA_EVENTS_INFO phase=" + root.phase + " cell=" + all[0].width.toFixed(1) + "x" + all[0].height.toFixed(1) + " extraLabels=" + labelsShown);
             if (root.phase < root.scenarios.length - 1) {
@@ -174,7 +178,7 @@ ShellRoot {
                 interval = 250;
                 return;
             }
-            console.warn("CALENDAR_EXTRA_EVENTS_PASS: actual month grid at 300x220 to 520x420, font scales 1.0/1.15, week numbers on/off, 0-15 events per day; dots and +N stay clear of the day number and inside the cell");
+            console.warn("CALENDAR_EXTRA_EVENTS_PASS: actual month grid at 300x220 to 520x420, font scales 1.0/1.15/1.50, week numbers on/off, 0-15 events per day; dots and +N stay clear of the day number and inside the cell");
             running = false;
             const evidence = Quickshell.env("DMS_CALENDAR_EVIDENCE");
             if (evidence) {

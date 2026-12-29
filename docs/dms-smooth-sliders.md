@@ -22,8 +22,8 @@ On a short Dash card, the full-height `+N` label pushes event dots into the
 day number. The patch keeps up to three dots visible and shows the remaining
 count when it fits below the date and inside the cell. The event list is unchanged.
 
-Run `python3 scripts/check-dms-calendar-extra-events.py` to check six layouts
-from 300×220 to 520×420 at 100% and 115% text scale, with and without week
+Run `python3 scripts/check-dms-calendar-extra-events.py` to check eight layouts
+from 300×220 to 520×420 at 100%, 115% and 150% text scale, with and without week
 numbers and up to 15 events a day. Use `--unpatched --source-dir PRISTINE_DMS_UI`
 to reproduce the overlap. For screenshots, use `--evidence /absolute/path.png`
 and optionally `--evidence-phase 2` for taller cells.
