@@ -1,8 +1,9 @@
 # Hetzner services VM
 
 - Verified 2026-10-02 via SSH, Proxmox CLI, filesystem and service checks.
-- Hostname / SSH alias `homelab-services`; not enrolled in Tailscale.
+- Hostname / SSH alias `homelab-services`, enrolled in Tailscale. From the laptop
   `ssh homelab-services` uses `homelab-pve` as ProxyJump to `10.77.10.10`.
+- From homelab-dev use `ssh agent-homelab-services`: [access without the laptop](../HOMELAB.md#access-without-the-laptop).
 - Debian 13 VM 100 on `homelab-pve`; login `humunkulud`, SSH key and sudo;
   headless, 2 vCPU, 16 GiB RAM, no assigned GPU.
 - 80 GiB SSD root and a 1 TiB disk from the host HDD mirror. Ext4 data mount

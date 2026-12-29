@@ -53,13 +53,13 @@ in remote tmux on `homelab-dev`, or in T3's existing background service.
 | Machine | Private guest network | Tailscale IPv4 | SSH access |
 | --- | --- | --- | --- |
 | homelab-pve | Bridge gateways `.1` above | 100.84.103.102 | `ssh homelab-pve`, root |
-| homelab-services | 10.77.10.10/24 on vmbr0 | Not enrolled | `ssh homelab-services`, humunkulud through host |
+| homelab-services | 10.77.10.10/24 on vmbr0 | Enrolled | `ssh homelab-services`, humunkulud through host |
 | homelab-dev | 10.77.20.10/24 on vmbr1 | 100.108.73.48 | `ssh homelab-dev`, humunkulud through host; direct tailnet SSH also verified |
 | homelab-ci | 10.77.30.10/24 on vmbr2 | Not enrolled | `ssh homelab-ci`, humunkulud through host |
 
 SSH aliases are defined in the config repo's `ssh/homelab.conf`, included by
 the laptop's SSH config. VM aliases currently use the host as ProxyJump.
-Services and CI names are hostnames/SSH aliases, not Tailscale device names.
+The CI name is a hostname and SSH alias, not a Tailscale device name.
 
 - Proxmox: https://homelab-pve.tail03caec.ts.net; user `root`, Linux PAM realm.
 - T3 Code: https://homelab-dev.tail03caec.ts.net, proxied to guest loopback 3773.
@@ -75,6 +75,28 @@ Services and CI names are hostnames/SSH aliases, not Tailscale device names.
 
 Passwords, provider credentials, runner credentials, and pairing links remain
 machine-local. Keep passwords in Bitwarden; never put values in fleet notes.
+
+### Access without the laptop
+
+Since 2026-12-29 homelab-dev manages the other machines directly.
+
+- **homelab-services:** `ssh agent-homelab-services`, then `sudo -n`. The key was
+  created on homelab-dev and never copied. From homelab-dev only SSH is open
+  there; the app pages stay closed to it.
+- **homelab-pve:** a fixed list of commands, see `homelab-host help` and
+  `homelab-host status`. It can show state, start and restart VMs (also with a
+  new size), switch homelab-ci off, change CPU priority, grow SSD disks and make
+  extra backups. It has no shell and cannot delete anything. Restarts run on the
+  host, so homelab-dev can restart itself.
+- **Full root on homelab-pve** stays with the laptop and the Proxmox web page,
+  which also works on the phone.
+- The laptop's own access is unchanged.
+- The Tailscale keys of the three servers no longer expire. Remove a lost server
+  by hand in the Tailscale admin page.
+
+Checked on 2026-12-29: container list, disk space, service logs and starting the
+health check on homelab-services. Not tried for real yet: a VM restart and an
+extra backup through `homelab-host`.
 
 ## Storage and recovery
 
