@@ -325,7 +325,45 @@ inactive.
 Howdy needs a working `python-dlib`. If its import fails after an upgrade,
 rebuild it against current libraries: `yay -S --rebuild python-dlib-git`. The
 PAM installer checks the import before changing authentication files.
-Verify face auth from a real session: `sudo howdy test`.
+### Laptop dual-camera recognition
+
+The laptop uses the Luxvisions 30c9:00ec module. The RGB camera uses the
+`[video]` settings and skips frames above 60% darkness. The IR camera uses
+`[infrared]` and skips frames above 85%. Both use Howdy's original matcher
+at 3.5 and a four-second search. Only labels starting with `IR ` (including
+the space) belong to infrared. Use that prefix only for actual IR captures.
+Ordinary `howdy add` and `howdy test` still use RGB.
+
+For this setup, run the following from the config root on the laptop.
+
+```bash
+python3 scripts/check-howdy-dual.py
+python3 scripts/check-howdy-ir.py
+python3 scripts/check-howdy-install.py
+sudo /usr/bin/python3 -I -B system/howdy/install-dual.py --apply
+```
+
+The first two checks simulate the cameras. The third uses bubblewrap and
+the local Howdy package without access to the physical cameras or enrollments.
+The installer changes the matcher and installs its helpers and pacman hook.
+It leaves the PAM files and face templates alone. It accepts the existing
+managed laptop config or the new one. Review other local settings separately.
+
+On a Howdy attempt the two workers start together. The first successful match
+ends the search. Either camera can authorize on its own. This is one biometric
+factor, with the same password fallback. The IR worker checks the USB and
+interface descriptors and selects [alternating illumination](https://learn.microsoft.com/en-us/windows-hardware/drivers/stream/uvc-extensions-1-5#2226-face-authentication-control)
+only while capturing. A busy or unsupported IR device leaves RGB available.
+The supervisor allows three additional seconds for startup and denies access
+on cancellation or timeout. This adapter requires rubberstamps to remain off.
+
+`compare.py` is package-owned. The pacman hook reapplies the patch only to
+the reviewed file from `howdy-git r668.15329d6-1`. If it changes, the hook
+reports the mismatch and leaves the new packaged code in place. Review and
+retest before updating both hashes. To undo the adapter, run
+`sudo /usr/bin/python3 -I -B /usr/local/lib/howdy-dual/install-dual.py --restore`.
+This restores the reviewed stock matcher and disables the hook. Stock Howdy
+uses RGB and compares against every model, including IR labels.
 
 The laptop uses **greetd + DMS greeter**. The greeter setup keeps the distribution session files intact.
 
