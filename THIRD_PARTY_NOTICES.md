@@ -21,11 +21,11 @@ The XML schemas inside them come from Ecma and ISO (Office Open XML), Microsoft 
 
 | Part | Owner | Licence |
 | --- | --- | --- |
-| `home/.config/rofi/powermenu.sh`, `home/.config/rofi/themes_backup/powermenu.rasi` | Aditya Shakya, [adi1090x/rofi](https://github.com/adi1090x/rofi); script adapted | [GPL-3.0](licenses/GPL-3.0.txt) |
+| `home/.config/rofi/powermenu.sh`, `home/.config/rofi/themes_backup/powermenu.rasi` | Aditya Shakya, [adi1090x/rofi](https://github.com/adi1090x/rofi); both adapted | [GPL-3.0](licenses/GPL-3.0.txt) |
 | `home/.config/hypr/hyprsplit` | [shezdy](https://github.com/shezdy/hyprsplit) | [BSD-3-Clause](home/.config/hypr/hyprsplit/LICENSE) |
 | `home/.config/nvim` | [kickstart.nvim](https://github.com/nvim-lua/kickstart.nvim), adapted | [MIT](home/.config/nvim/LICENSE.md) |
 | `home/.config/starship.toml` | [Starship](https://starship.rs/presets/pastel-powerline), Pastel Powerline preset, adapted | [ISC](licenses/starship-ISC.txt) |
-| `home/.config/alacritty/nordic.toml` | [Alacritty themes](https://github.com/alacritty/alacritty-theme), Nordic by Alexander van Zyl; background and text colour changed | [Apache-2.0](agent/skills/frontend-design/LICENSE.txt) |
+| `home/.config/alacritty/nordic.toml` | [Alacritty themes](https://github.com/alacritty/alacritty-theme), port of Alexander van Zyl's Nordic; background and foreground adapted | [Apache-2.0](licenses/alacritty-theme-Apache-2.0.txt) |
 | `home/.config/gtk-3.0/gtk.css` | [matugen-themes](https://github.com/InioX/matugen-themes), generated from its GTK template | [MIT](licenses/matugen-themes-MIT.txt) |
 | Defaults in `home/.config/hypr/dms`, patches in `home/.config/DankMaterialShell/shell-patches` | [DankMaterialShell](https://github.com/AvengeMedia/DankMaterialShell) | [MIT](licenses/DankMaterialShell-MIT.txt) |
 | `system/howdy/config.ini`, `system/howdy/dual-camera.patch` | [Howdy](https://github.com/boltgolt/howdy) | [MIT](licenses/howdy-MIT.txt) |
@@ -36,4 +36,6 @@ The XML schemas inside them come from Ecma and ISO (Office Open XML), Microsoft 
 | `agent/skills/react-best-practices`, `react-native-skills` | [Vercel](https://github.com/vercel-labs/agent-skills), descriptions adapted | MIT, as stated in each `SKILL.md` |
 | `agent/skills/ponytail` | [DietrichGebert](https://github.com/DietrichGebert/ponytail), adapted | [MIT](licenses/ponytail-MIT.txt) |
 
-The other recipes in `packages/aur-builds` come from the Arch User Repository or are based on it; their headers name the maintainers. The `license=` line in a recipe describes the packaged program, not the recipe. Copied recipes and the upstream code inside patches keep the terms of their source.
+Some recipes and supporting files in `packages/aur-builds` are copied or adapted from the Arch User Repository and keep their source's terms; their headers name the maintainers. This includes the Meshroom desktop entry and its adapted copy in `home/.local/share/applications`. The `license=` line in a recipe describes the packaged program, not the recipe. Copied recipes and the upstream code inside patches keep the terms of their source.
+
+`packages/aur-builds/wispr-flow-appimage/repair-overlays.py` contains short excerpts from the proprietary Wispr Flow app, which it needs to find the places to repair. They belong to their owner.

@@ -57,4 +57,4 @@ The first command checks scripts and settings and links everything into temporar
 
 ## License
 
-[MIT](LICENSE), except for the parts that belong to others, for example themes, the Neovim base and several agent skills. They keep their own terms: see [third-party parts](THIRD_PARTY_NOTICES.md).
+My own work is under the [MIT licence](LICENSE). This does not include the parts that belong to others, for example themes, the Neovim base and several agent skills. They keep their own terms: see [third-party parts](THIRD_PARTY_NOTICES.md).
