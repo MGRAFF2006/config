@@ -1,0 +1,11 @@
+[Unit]
+Description=Hourly inbox triage
+
+[Timer]
+OnCalendar=hourly
+Persistent=true
+AccuracySec=1min
+Unit=agent-inbox.service
+
+[Install]
+WantedBy=timers.target

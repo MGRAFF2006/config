@@ -25,6 +25,15 @@ Deploy these task files to `~/Documents/config` on homelab-dev, then run:
 
 ```sh
 scripts/setup-morning-dashboard.sh
+```
+
+The brief needs the private Thunderbird client. Link the units it uses, then
+enable the client, the 07:00 collection and the hourly inbox triage:
+
+```sh
+systemctl --user link ~/Documents/config/systemd/user/agent-{mail,inbox,morning-brief}.service
+systemctl --user enable --now ~/Documents/config/systemd/user/agent-mail.service
+systemctl --user enable --now ~/Documents/config/systemd/user/agent-{inbox,morning-brief}.timer
 systemctl --user start agent-morning-brief.service
 ```
 

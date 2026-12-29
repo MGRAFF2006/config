@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # fix-greetd-hypr-lua.sh — DMS greeter: use Hyprland Lua (not deprecated .conf)
-# and hide Hyprland (uwsm-managed) when uwsm is not installed.
+# and keep only usable Hyprland sessions in the laptop greeter.
 #
 # Needs sudo. Idempotent.
 # Usage: ~/Documents/config/scripts/fix-greetd-hypr-lua.sh
@@ -9,9 +9,7 @@ set -euo pipefail
 repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 src_dir="$repo_root/system/greetd"
 
-info() { printf '[INFO]  %s\n' "$*"; }
 ok()   { printf '[OK]    %s\n' "$*"; }
-warn() { printf '[WARN]  %s\n' "$*"; }
 
 if [[ ! -f "$src_dir/dms-hypr.lua" || ! -f "$src_dir/config.toml" ]]; then
   printf 'Missing %s/{dms-hypr.lua,config.toml}\n' "$src_dir" >&2
@@ -21,6 +19,20 @@ fi
 if [[ "${EUID}" -ne 0 ]]; then
   exec sudo bash "$0" "$@"
 fi
+
+sessions=/usr/local/share/wayland-sessions
+mask="$src_dir/hidden-session.desktop"
+if [[ ! -s "$mask" || ! -x /usr/bin/start-hyprland || ! -s /usr/share/wayland-sessions/hyprland.desktop ]]; then
+  echo 'Missing session override or Hyprland session' >&2
+  exit 1
+fi
+for entry in plasma hyprland-uwsm; do
+  target="$sessions/$entry.desktop"
+  if [[ -L "$target" ]] || { [[ -e "$target" ]] && ! cmp -s "$mask" "$target"; }; then
+    echo "Preserving existing local session entry $target" >&2
+    exit 1
+  fi
+done
 
 install -d -m 755 /etc/greetd
 install -m 644 "$repo_root/home/.config/hypr/dms/expressive.lua" /etc/greetd/dms-appearance.lua
@@ -32,17 +44,13 @@ fi
 install -m 644 "$src_dir/config.toml" /etc/greetd/config.toml
 ok "Installed /etc/greetd/dms-hypr.lua + config.toml (Lua greeter compositor)"
 
-uwsm_desktop=/usr/share/wayland-sessions/hyprland-uwsm.desktop
-if [[ -f "$uwsm_desktop" ]]; then
-  if command -v uwsm >/dev/null 2>&1; then
-    info "uwsm is installed — leaving $uwsm_desktop"
-  else
-    mv "$uwsm_desktop" "${uwsm_desktop}.disabled"
-    ok "Hid Hyprland (uwsm-managed) — uwsm not installed (DMS greeter ignores TryExec)"
-    warn "hyprland package upgrades may restore it; re-run this script"
-  fi
-elif [[ -f "${uwsm_desktop}.disabled" ]]; then
-  ok "uwsm session already disabled"
+# DMS honors the higher-priority desktop ID in /usr/local/share.
+# Keep the package files intact when hiding unavailable sessions.
+install -Dm644 "$mask" "$sessions/plasma.desktop"
+if ! command -v uwsm >/dev/null 2>&1; then
+  install -Dm644 "$mask" "$sessions/hyprland-uwsm.desktop"
+elif cmp -s "$mask" "$sessions/hyprland-uwsm.desktop"; then
+  rm -- "$sessions/hyprland-uwsm.desktop"
 fi
 
 ok "Done. Next greeter start uses Lua (log out or: systemctl restart greetd)"

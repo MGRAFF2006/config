@@ -1,0 +1,19 @@
+[Unit]
+Description=Central private Thunderbird client for personal routines
+After=network-online.target
+
+[Service]
+ExecStart=%h/Documents/config/scripts/agent-mail-server.sh
+Restart=on-failure
+RestartSec=15
+TimeoutStopSec=30
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+RuntimeDirectory=agent-mail
+RuntimeDirectoryMode=0700
+Environment=MOZ_ENABLE_WAYLAND=0
+Environment=TMPDIR=%t/agent-mail
+
+[Install]
+WantedBy=default.target

@@ -152,7 +152,6 @@ moonlight-qt
 steam
 prismlauncher
 wine
-goverlay
 
 # Virtualization
 qemu-desktop
@@ -195,6 +194,5 @@ nvtop
 mullvad-vpn
 opencode
 filezilla
-pinta
 love
 bitwarden-cli
