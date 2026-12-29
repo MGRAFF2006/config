@@ -30,35 +30,37 @@ Existing restrictions and narrower task limits still apply to both kinds of
 door. Reversible exploration does not authorize new scope, unapproved cost, or
 irreversible side effects.
 
+For an authorized destructive migration, account for concurrent writes
+and consumers of the old format. Verify complete and correct transfer, a
+sound backup and practical recovery before retiring the original. If any
+check fails, preserve the original and resolve the gap. When all pass and
+the action is within scope, proceed and verify the live result.
+
 ## Explore before asking
 
-When divided or consequential work has meaningful unresolved alternatives within
-authorized implementation, explore them before asking Mathis to choose. Implement
-and test the viable options in isolation. Discover practical difficulties and
-carry each option to a reviewable result or a concrete blocker. Stop at the
-required evidence; do not polish one option indefinitely while leaving the
-others unevaluated. Routine small edits do not need multiple implementations.
+Start with the evidence you have. If a small reversible trial within scope
+could change the decision, run it. Compare working alternatives when the
+difference matters and a smaller check cannot show it. When only Mathis's
+priorities can settle the choice, explain the tradeoff and ask directly.
+Preserve useful evidence and stop exploring once it settles the decision.
 
-Do not invent speculative variants, re-test settled choices, or implement every
-conceivable approach. Use the task's acceptance criteria and the decision that
-actually remains open. When an option cannot advance, record what failed, why,
-and what would unblock it; preserve relevant results from unsuccessful trials.
-Missing access, authorization, or an unknown requirement can be a real blocker.
-Do not cross it to finish the comparison.
+Planning, discussion, research and comparisons can include isolated trials
+from the outset. Use a test or prototype to learn something or communicate
+an idea. Explain what it shows and what remains uncertain. Keep the requested
+deliverable and existing limits on costs, publication and external effects.
+A successful trial grants no additional permission to ship a change.
 
-Research, discussion, comparison, and planning requests keep their requested
-scope: use evidence and existing examples unless prototyping or implementation
-is authorized. A request to compare does not itself authorize building options.
-An unresolved option is not authorized for deployment merely because its trial
-succeeded.
+When an instruction appears to conflict with the goal, check its source,
+scope and exceptions. Project requirements may apply without automated
+enforcement. Flag a suspected obsolete rule and seek a compliant approach.
+Changing the requirement itself needs authority over that requirement.
+If the decision belongs to someone else, identify what they need to resolve.
 
 ## Bring a decision with evidence
 
-When the decision still needs Mathis, provide the concrete options, tested
-results, hidden difficulties, tradeoffs, limitations, and your recommendation.
-State exactly what needs a decision or blocks further progress. Present important
-implications as soon as they become relevant, especially before a one-way door;
-do not delay a necessary warning until all alternatives are finished.
+State the decision that matters, what depends on it and your recommendation.
+Include the evidence, alternatives, tradeoffs and uncertainty needed to choose.
+Warn about consequential effects as soon as they become relevant.
 
 Follow [delegation](delegation.md) for routing in a divided work tree: workers
 and managers escalate through their parents; only its interaction owner initiates

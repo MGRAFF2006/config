@@ -14,13 +14,9 @@ an elaborate ticket pipeline for every task.
 | Change shell, desktop, or package configuration | `~/Documents/config` |
 | Research or write project documentation | The project or existing docs repo |
 
-T3 Code is your main interface. Claude Code, on your Claude subscription, is
-your default harness; select it as T3's default model so new threads start on
-it, and check that setting rather than assuming it. Codex, on your ChatGPT subscription, is the second cloud
-harness and the usual route to GPT reviews. The **Laptop NPU** provider runs
-Qwen3.5 locally through OpenCode for small, private or offline tasks; see
-[the NPU guide](../../docs/laptop-npu.md). Choose the tool that works for the
-task and check its actual executable/version when debugging; the
+T3 Code is your main interface. Keep your selected model or configured
+default. Claude and GPT are peers. The [Laptop NPU](../../docs/laptop-npu.md)
+is a fallback for local-only work or poor connectivity. The
 [delegation workflow](../workflows/delegation.md#choose-providers-and-models)
 covers model choice for delegates.
 Avoid changing models or adding integrations just because another developer
@@ -82,31 +78,21 @@ than accepting “configured” as proof. For research, require sources and a
 clear separation between facts, unknowns, and proposed choices.
 
 Follow the [root permissions](../AGENTS.md#permissions-and-boundaries) and
-[development workflow](../workflows/development.md): an
-implementation request authorizes branches, worktrees, commits, pushes, PRs, and
-related reviews within scope. Record consequential findings, decisions, and
-review resolutions in GitHub. Merges retain the independent final review and
-required-check conditions in the letter. Destructive changes and remote power
-actions still need explicit authorization. A local screenshot or recording is
-enough for ordinary verification; external artifact uploads need authorization.
+the [publication rules](../workflows/development.md#github-work-and-review-history)
+for the destination. Check the [merge conditions](../workflows/development.md#decide-whether-to-merge)
+and verify deployments. Respect the scope of any system changes and the
+[environment workflow](../workflows/environment.md).
 
 ## Use skills when they help
 
-| Skill | Useful request |
-| --- | --- |
-| `ponytail` | Keep coding changes small and reuse existing solutions |
-| `machines` | Choose a host, diagnose remote access, or manage synced config |
-| `onboard-machine` | Prepare or verify an additional computer |
-| `research-notes` | Investigate a topic and save sourced documentation |
-| `write-agents-md` | Create focused project instructions or edit your letter |
-| `prune-agent-context` | Investigate conflicting or stale agent guidance |
-| `audit-agent-failures` | Learn from specific repeated failures you provide |
+Use the [environment workflow](../workflows/environment.md) for host selection,
+remote access and synchronization. Follow the [onboarding guide](ONBOARDING.md)
+to prepare or verify a computer.
 
 In Claude Code, invoke a skill with `/name` or describe the task. In Codex,
 mention a skill with `$name` or inspect `/skills`. Other tools have their own
 skill selectors. A skill is instructions and optional resources; it cannot give an agent a browser, account access, or a connector it lacks.
-Keep new integrations tied to a real task. Your ponytail skill now lives in
-the shared kit; built-in Codex skills remain managed by Codex.
+Keep new integrations tied to a real task. Codex manages its built-in skills.
 
 ## Work that continues after lid close
 

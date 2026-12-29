@@ -134,17 +134,15 @@ command are printed before changes. See [scope and recovery](personal-sync.md).
 `~/.config/nvim/` and `~/.config/alacritty/` are links into the Git checkout,
 not separate Syncthing folders. Do not sync those symlinked paths separately.
 
-## Agent kit (letter + skills)
+## Agent kit
 
-`agent/` holds personal instructions, a collaboration letter, shared skills,
-and [Fleet documentation](../agent/fleet/README.md) for working with AI and managing
-machines. See the Fleet guide for the research behind it, machine records,
-daily workflow, and onboarding.
+`agent/` holds my instructions and skills for coding agents, plus the
+[Fleet documentation](../agent/fleet/README.md) for managing the machines.
 
-Run `bash scripts/install-agent-kit.sh` to install only AI context and skills;
-`--dry-run` previews changes and `--check` verifies local readiness. Shared
-instructions use one `agent/GLOBAL.md` source in every tool. The whole skills
-directory is linked into `~/.agents/skills/` for Codex and OpenCode,
-with per-skill compatibility links for Claude. The full
-`link-home.sh` includes this step. Source files sync through this repo;
-authentication, application state, and chats stay machine-local.
+Run `bash scripts/install-agent-kit.sh` to install only this part;
+`--dry-run` previews changes and `--check` verifies the links. Every tool reads
+the same `agent/AGENTS.md`. The full `link-home.sh` includes this step.
+Authentication, application state and chats stay on each machine.
+
+Machines enrolled in [kit updates](agent-kit-updates.md) follow the
+`agent-kit/approved` branch, not master.

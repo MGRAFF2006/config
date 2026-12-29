@@ -345,7 +345,7 @@ Verified on 2026-10-02:
 | Supporting tools | Git, gh, SSH, rsync, tmux, Node, Bun, Python, shellcheck available |
 | Tailscale | `tailscaled` active |
 | Syncthing | User service active; `Documents/config` is a configured share |
-| Agent kit | Installed; readiness check passed; OpenCode discovered the six initial shared skills; the shared kit now also includes ponytail |
+| Agent kit | Installed; readiness check passed; OpenCode discovered the six initial shared skills |
 | Codex authentication | CLI login status detected an authenticated session; no credentials copied |
 
 If behavior differs from package documentation, check `command -v codex`,
