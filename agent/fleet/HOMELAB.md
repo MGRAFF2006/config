@@ -78,11 +78,11 @@ machine-local. Keep passwords in Bitwarden; never put values in fleet notes.
 
 ### Access without the laptop
 
-Since 2026-12-29 homelab-dev manages the other machines directly.
+Since 2026-12-29 homelab-dev manages homelab-services and the VMs themselves.
+Work inside homelab-ci still needs the laptop or the Proxmox console.
 
-- **homelab-services:** `ssh agent-homelab-services`, then `sudo -n`. The key was
-  created on homelab-dev and never copied. From homelab-dev only SSH is open
-  there; the app pages stay closed to it.
+- **homelab-services:** `ssh agent-homelab-services`. From homelab-dev only SSH is
+  open there; the app pages stay closed to it.
 - **homelab-pve:** a fixed list of commands, see `homelab-host help` and
   `homelab-host status`. It can show state, start and restart VMs (also with a
   new size), switch homelab-ci off, change CPU priority, grow SSD disks and make
@@ -90,9 +90,8 @@ Since 2026-12-29 homelab-dev manages the other machines directly.
   host, so homelab-dev can restart itself.
 - **Full root on homelab-pve** stays with the laptop and the Proxmox web page,
   which also works on the phone.
-- The laptop's own access is unchanged.
-- The Tailscale keys of the three servers no longer expire. Remove a lost server
-  by hand in the Tailscale admin page.
+- The laptop's own access is unchanged. Limits and recovery steps are in the
+  private homelab repository.
 
 Checked on 2026-12-29: container list, disk space, service logs and starting the
 health check on homelab-services. Not tried for real yet: a VM restart and an
@@ -119,8 +118,8 @@ extra backup through `homelab-host`.
 - A development VM backup was restored and booted in temporary isolated VM
   111; its guest agent verified an expected file. The test VM was removed.
 - Offsite backup is not configured. The mirror and local snapshots do not
-  provide another physical failure domain. Database dump/restore procedures
-  remain to be added when applications are deployed.
+  provide another physical failure domain. Application backups and restores are
+  described in the private homelab repository.
 
 Infrastructure scripts live in `~/Projects/homelab/proxmox` on the laptop.
 Operational documentation lives in `~/Documents/homelab-docs/setup.md`.
@@ -128,6 +127,8 @@ The development VM has its own config checkout and installed agent kit;
 Syncthing is installed there but not paired or running.
 
 ## Verify before changing anything
+
+From the laptop. On homelab-dev use the access described above instead.
 
 ```bash
 tailscale status

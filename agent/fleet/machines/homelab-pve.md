@@ -25,6 +25,5 @@
 - From homelab-dev use `homelab-host`, a fixed list of commands without a shell:
   [access without the laptop](../HOMELAB.md#access-without-the-laptop).
 - Verify from the laptop: `ssh homelab-pve 'pveversion; qm list; zpool status bulk; pvesm status'`.
-- Remaining: offsite backup decision, project workflow execution, deployment
-  of homelab applications. No server credentials or keys are stored here.
+- Remaining: offsite backup decision. No server credentials or keys are stored here.
 - Complete guest, network, storage, and backup map: [topology](../HOMELAB.md).
