@@ -21,7 +21,7 @@ ZEN_USER_CONTENT = CONFIG_HOME / "zen-browser/userContent.css"
 KDE_GLOBALS = CONFIG_HOME / "kdeglobals"
 DMS_COLOR_SCHEME = APP_HOME / ".local/share/color-schemes/DankMatugen.colors"
 DMS_GTK_APPLIER = CONFIG_HOME / "DankMaterialShell/shell/scripts/gtk.sh"
-FILE_MANAGER_DESKTOP = "org.gnome.Nautilus.desktop"
+FILE_MANAGER_DESKTOP = "org.kde.dolphin.desktop"
 
 
 def default_zen_profile() -> Path | None:
@@ -123,7 +123,7 @@ def configure_desktop_defaults() -> None:
         "--notify",
         "zen.desktop",
     )
-    print("defaults: Nautilus for folders and Zen for web links; start DMS to generate application colors")
+    print("defaults: Dolphin for folders and Zen for web links; start DMS to generate application colors")
 
 
 def explain_onlyoffice_frame() -> None:

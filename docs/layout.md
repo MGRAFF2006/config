@@ -4,7 +4,7 @@
 config/
 ├── packages/
 │   ├── common.txt          # pacman packages on both machines
-│   ├── laptop-kde.txt      # KDE Plasma + laptop-specific
+│   ├── laptop-kde.txt      # Laptop-specific, KDE apps
 │   ├── desktop-dwm.txt     # DWM + desktop-specific
 │   ├── hyprland-dms.txt    # Optional Hyprland + DMS (additive)
 │   ├── aur-common.txt      # AUR packages on both

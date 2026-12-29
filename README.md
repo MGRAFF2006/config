@@ -2,7 +2,7 @@
 
 My setup for a laptop and a desktop: dotfiles, package lists, and scripts that put everything back where it belongs. It is made for my two machines, but the parts are easy to read and borrow.
 
-**Zsh + Starship · Neovim · Alacritty · Hyprland with Dank Material Shell · KDE Plasma · DWM**
+**Zsh + Starship · Neovim · Alacritty · Hyprland with Dank Material Shell · DWM**
 
 ## Look around
 

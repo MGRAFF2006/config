@@ -55,8 +55,9 @@ The installer uses its own checkout without pulling or changing branches.
 AUR compilation and application downloads determine fresh-install speed.
 Use tmux for these longer runs, for example `tmux new -s config-install`.
 
-Hyprland/DMS remains a separate setup; PAM and greeter changes are opt-in. Read
-[its guide](hyprland-dms.md) first. Debian `homelab-dev` uses
+On the laptop this installs the Hyprland and DMS packages but no login screen, so
+a fresh machine boots to a text login. Follow [the Hyprland guide](hyprland-dms.md)
+to add the greeter and PAM files and enable greetd. On the desktop, Hyprland is optional. Debian `homelab-dev` uses
 `scripts/setup-homelab-dev.sh`, not the Arch workstation installer.
 For a fast headless config update, run `bash scripts/link-home.sh homelab-dev`;
 `--dry-run` and `--check` work there too.

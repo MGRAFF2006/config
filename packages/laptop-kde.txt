@@ -1,22 +1,17 @@
-# Laptop (KDE Plasma) specific packages
+# Laptop (Hyprland and DMS) specific packages
 # Install with: sudo pacman -S --needed - < laptop-kde.txt
 
-# KDE Plasma desktop
-plasma-meta
+# KDE Qt theme support and desktop utilities. The DMS profile supplies the shell.
 plasma-workspace
-sddm
-sddm-kcm
 xdg-utils
 
-# KDE apps
+# KDE apps and optional Dolphin features
+kimageformats
 dolphin
 ark
 kate
 konsole
-spectacle
 kdeconnect
-plasma-browser-integration
-plasma-nm
 
 # Laptop-specific utilities
 power-profiles-daemon
