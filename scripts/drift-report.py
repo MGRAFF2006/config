@@ -132,8 +132,9 @@ def check_linker(repo, machine):
         raise NotChecked("this linker has no --check option")
     result = subprocess.run(["bash", str(linker), machine, "--check"], capture_output=True, text=True)
     # Other output, such as the Tailscale device list, is only information.
-    problems = result.stderr.splitlines() + [line for line in result.stdout.splitlines()
-                                             if line.startswith(("MISSING", "RETIRED", "CHECK"))]
+    problems = result.stderr.splitlines() if result.returncode else []
+    problems += [line for line in result.stdout.splitlines()
+                 if line.startswith(("MISSING", "RETIRED", "CHECK", "DUPLICATE", "SHARED"))]
     if result.returncode and not problems:
         problems = [f"it failed without details (exit {result.returncode})"]
     return [listing("problems from the linker", problems)] if problems else []
