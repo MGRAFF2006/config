@@ -1,0 +1,8 @@
+[Unit]
+Description=Build the private roadmap from GitHub issues and pull requests
+
+[Service]
+Type=oneshot
+UMask=0077
+ExecStart=/usr/bin/python3 -B %h/Documents/config/scripts/agent-roadmap.py
+TimeoutStartSec=5min

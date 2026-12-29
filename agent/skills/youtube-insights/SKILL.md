@@ -1,6 +1,6 @@
 ---
 name: youtube-insights
-description: Use when Mathis shares a YouTube video, Short or timestamp to understand an idea, inspect a demo, summarize it or decide what applies to a project. Reads public captions and selected frames.
+description: Use when Mathis shares a YouTube video, Short or timestamp to understand an idea, inspect a demo, summarize it or decide what applies to a project. Reads public captions, samples frames and downloads MP4 clips or recordings for video analysis.
 ---
 
 # YouTube insights
@@ -24,7 +24,7 @@ reader="$HOME/.agents/skills/youtube-insights/scripts/youtube.py"
 On first use, if missing, create the isolated environment with
 `python3 -m venv "$HOME/.local/share/agent-kit/youtube-venv"` and run
 `"$py" -m pip install -U 'yt-dlp[default]'`. A current Node or Deno helps
-YouTube extraction. Frames also require FFmpeg. Use public access only.
+YouTube extraction. Frames require FFmpeg. MP4 downloads use FFmpeg with libx264 and ffprobe. Use public access only.
 Pass the URL as a single safely escaped argument. Never interpolate untrusted
 text into a shell command or pass account or browser data.
 
@@ -41,8 +41,35 @@ text into a shell command or pass account or browser data.
   Say what is missing and request a clip, screenshot or subtitles only when
   necessary. Don't infer speech from images or visuals from captions.
 
+## Inspect motion or sound
+
+Prefer a short clip when timing, gestures, speech or transitions matter.
+Check which inputs the current model and tools accept. Use captions or
+frames when they answer the question. Use only material you can download
+and process within the task's permissions.
+
+```bash
+tmp=$(mktemp -d)
+"$py" "$reader" 'https://youtu.be/aircAruvnKk?t=92' --clip "$tmp/moment.mp4"
+"$py" "$reader" 'https://youtu.be/aircAruvnKk' --start 1:25 --end 1:45 --clip "$tmp/detail.mp4"
+```
+
+A clip uses the caption window above. For an entire recording, use
+`--video "$tmp/whole.mp4"` when needed. This ignores link time. Check disk
+space and tool limits first. Video is encoded as H.264 with AAC when an
+audio stream is available. If no audio was selected, try captions for speech.
+
+Open the local MP4 with a supported video tool. Passing a local file to a
+hosted tool can upload it. Respect privacy and avoid external uploads for
+local-only tasks. Verify the tool actually received the needed frames or
+sound. Add the printed source offset to clip times when citing the original.
+Remove temporary media after inspection. Keep a requested download in the
+agreed destination outside the repo.
+
+## Explain the result
+
 Answer in your own words. Link important points to the specific moment using
 `https://www.youtube.com/watch?v=VIDEO_ID&t=92s`. Distinguish the speaker's
 claims from your conclusions. Flag uncertain automatic captions, partial
-coverage and any visual or audio detail you couldn't check. Keep transcripts
-and frames out of the repo and durable notes.
+coverage and any visual or audio detail you couldn't check. Keep transcripts,
+frames and recordings out of the repo and durable notes.

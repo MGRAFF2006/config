@@ -53,7 +53,7 @@ it is not Theo's private letter. Preserve Mathis's intent when editing it.
 
 - Descriptions are **triggers** ("Use when…"), always in context — keep them short.
 - Bodies hold the procedure; load on demand.
-- Universal skills live in `agent/skills/` (Syncthing), installed to
+- Universal skills live in `agent/skills/` (Git), installed to
   `~/.agents/skills/`. Machine facts live in `agent/fleet/machines/`; add
   machine-specific skill folders only when an actual workflow needs them.
 - Split "file PR" vs "babysit PR" style skills when triggers differ.
@@ -74,6 +74,6 @@ CLAUDE.md -> AGENTS.md
 
 ## Personal kit
 
-Canonical: `~/Documents/config/agent/` (desktop ↔ laptop via Syncthing).
+Canonical: `~/Documents/config/agent/` (distributed through Git).
 Install only the kit: `bash ~/Documents/config/scripts/install-agent-kit.sh`.
 Fleet documentation: [fleet/README.md](fleet/README.md).

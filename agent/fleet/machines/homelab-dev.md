@@ -1,5 +1,12 @@
 # Hetzner development VM
 
+## Agent administration — verified 2026-12-13
+
+From the local `humunkulud` account, the existing `agent` account ran
+a non-interactive sudo check as root without cached authorization.
+Use the [local administrative workflow](../../workflows/environment.md#administrative-access).
+Keep ordinary project files under their existing owner.
+
 ## T3 disconnect recovery and agent memory budget — verified 2026-11-13
 
 The VM answered private pings but SSH and the guest agent timed out. It drove

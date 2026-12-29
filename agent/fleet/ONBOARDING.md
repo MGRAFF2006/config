@@ -15,9 +15,8 @@ bash scripts/install-agent-kit.sh --check
 ```
 
 Restart the agent, open `agent/fleet`, and ask it to report which instructions
-and skills it can see. In Claude Code, try `/machines` for a machine task; in
-Codex, `/skills` lists available skills and `$machines` invokes one. Check the
-app's actual harness instead of assuming every interface loads the same files.
+and skills it can see. In each installed harness, confirm that a shared skill
+appears in the skill list and opens from this checkout.
 
 The installer preserves replaced files in its printed backup directory. For
 rollback, restore only the affected paths from that directory: remove the new
@@ -67,7 +66,7 @@ kit. Restore retired rule or skill links from the backup if rolling back.
 
 4. Install only the AI interfaces you plan to use. T3 Code is already in
    `packages/aur-common.txt`; OpenCode is in `packages/common.txt`.
-   Claude Code is the default harness: install it with
+   For Claude Code use
    [Anthropic's native installer](https://code.claude.com/docs/en/setup), which
    puts `claude` in `~/.local/bin` and updates itself, then sign in to the
    Claude subscription with `claude auth login`. For Codex on the ChatGPT
