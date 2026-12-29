@@ -1,0 +1,10 @@
+[Unit]
+Description=Conservative reversible inbox triage
+After=agent-mail.service
+Wants=agent-mail.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/node %h/Documents/config/scripts/agent-life.cjs inbox
+TimeoutStartSec=5min
+UMask=0077

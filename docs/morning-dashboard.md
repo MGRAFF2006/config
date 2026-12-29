@@ -28,6 +28,15 @@ scripts/setup-morning-dashboard.sh
 systemctl --user start agent-morning-brief.service
 ```
 
+The brief needs the private Thunderbird client. Link the units it uses, then
+enable the client, the 07:00 collection and the hourly inbox triage:
+
+```sh
+systemctl --user link ~/Documents/config/systemd/user/agent-{mail,inbox,morning-brief}.service
+systemctl --user enable --now ~/Documents/config/systemd/user/agent-mail.service
+systemctl --user enable --now ~/Documents/config/systemd/user/agent-{inbox,morning-brief}.timer
+```
+
 Setup enables the dashboard service and adds only `/morning` to persistent
 Tailscale Serve. Existing `/`, `/windows` and other handlers remain in place.
 The Node server listens only on `127.0.0.1:8787`. The service is enabled under

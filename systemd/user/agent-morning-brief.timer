@@ -1,0 +1,12 @@
+[Unit]
+Description=Collect personal brief at 07:00 Europe/Berlin
+
+[Timer]
+# Collect after the usual sleep window; delivery follows at 07:10.
+OnCalendar=*-*-* 07:00:00 Europe/Berlin
+Persistent=true
+AccuracySec=1s
+Unit=agent-morning-brief.service
+
+[Install]
+WantedBy=timers.target
