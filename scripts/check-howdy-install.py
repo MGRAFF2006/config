@@ -20,6 +20,15 @@ if grep -q 'import dual_camera' "$matcher"; then
     run /tmp/source/install-dual.py --restore
 fi
 cp "$matcher" /tmp/original
+mkdir -m 0777 /usr/local/lib/howdy-dual
+if run /tmp/source/install-dual.py --apply 2>/dev/null; then exit 1; fi
+test ! -e "$hook"
+rmdir /usr/local/lib/howdy-dual
+ln -s /tmp /usr/local/lib/howdy-dual
+if run /tmp/source/install-dual.py --apply 2>/dev/null; then exit 1; fi
+test ! -e "$hook"
+unlink /usr/local/lib/howdy-dual
+cmp "$matcher" /tmp/original
 echo '# other configuration' >> /etc/howdy/config.ini
 if run /tmp/source/install-dual.py --apply 2>/dev/null; then exit 1; fi
 cmp "$matcher" /tmp/original

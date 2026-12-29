@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import os
 from pathlib import Path
+import stat
 import subprocess
 import tempfile
 
@@ -58,6 +59,13 @@ def install_config():
     write(CONFIG, managed, CONFIG.stat().st_mode & 0o777)
 
 
+def check_path(path, *, directory=False):
+    mode = path.lstat()
+    correct_type = stat.S_ISDIR(mode.st_mode) if directory else stat.S_ISREG(mode.st_mode)
+    if not correct_type or mode.st_uid != 0 or mode.st_mode & 0o022:
+        raise SystemExit(f"Unsafe owner, type or permissions: {path}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group(required=True)
@@ -80,21 +88,27 @@ def main():
     if current not in (STOCK, DUAL):
         parser.error("Unreviewed Howdy version. Keeping the packaged matcher without dual capture.")
     target = patched(COMPARE) if current == STOCK else None
+    files = ("dual_camera.py", "ir_control.py", "dual-camera.patch", "install-dual.py", HOOK.name)
     if args.apply:
-        files = ("dual_camera.py", "ir_control.py", "dual-camera.patch", "install-dual.py", HOOK.name)
+        check_path(LIB.parent, directory=True)
+        LIB.mkdir(mode=0o755, exist_ok=True)
+    check_path(LIB, directory=True)
+    if args.apply:
         contents = {name: (SOURCE / name).read_bytes() for name in files}
         for name, data in contents.items():
             if name.endswith(".py"):
                 compile(data, name, "exec")
-        if HOOK.exists() and HOOK.read_bytes() != contents[HOOK.name]:
+        HOOK.parent.mkdir(mode=0o755, exist_ok=True)
+        check_path(HOOK.parent, directory=True)
+        if HOOK.is_symlink() or (HOOK.exists() and HOOK.read_bytes() != contents[HOOK.name]):
             parser.error("Refusing to overwrite an unrelated package hook.")
         install_config()
         for name, data in contents.items():
             write(LIB / name, data)
+    for name in files:
+        check_path(LIB / name)
+    if args.apply:
         write(HOOK, contents[HOOK.name])
-    for path in (LIB, LIB / "dual_camera.py", LIB / "ir_control.py"):
-        if not path.exists() or path.is_symlink() or path.stat().st_uid != 0 or path.stat().st_mode & 0o022:
-            parser.error(f"Missing or unsafe helper: {path}")
     if target is not None:
         if digest(COMPARE.read_bytes()) != STOCK:
             parser.error("Howdy changed while staging")
