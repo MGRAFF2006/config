@@ -90,11 +90,11 @@ def main():
         git("push", "-q", "--force")
         report(unchecked=["no --check option"])
         assert not (home / "linker-ran").exists()
-        linker.write_text(published + "echo 'MISSING or different link: .bashrc'\necho 'No SSH includes' >&2\nexit 1\n")
+        linker.write_text(published + "echo '100.64.0.1 phone offline'\necho 'MISSING or different link: .bashrc'\necho 'No SSH includes' >&2\nexit 1\n")
         git("commit", "-qam", "Linker with findings")
         git("push", "-q")
         text = report()
-        assert "2 problems from the linker: MISSING or different link: .bashrc, No SSH includes" in text, text
+        assert "2 problems from the linker: No SSH includes, MISSING or different link: .bashrc" in text, text
 
         # Failed commands must never look like a clean machine.
         working = (binaries / "pacman").read_text()
