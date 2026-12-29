@@ -6,15 +6,29 @@ copy only while it still matches. It keeps launcher and clipboard-history text
 inside their rows. The script and manifest keep their original slider names so
 existing stages and session launchers continue to work.
 
-DMS 2.2.1 needs two of the patches: `clipboard-history-text-bounds-2.2.patch` and
-`howdy-lock-2.2.patch`. Its launcher keeps text inside the rows itself and lets
+DMS 2.2.1 uses three patches for clipboard history, calendar event counts
+and the Howdy lock controller. Its launcher keeps text inside the rows itself and lets
 image captions use two lines. The 2.1 face-unlock patch must not be used there: it
 has no context lines, so `patch` accepts it but puts code in the wrong function and
 the lock screen no longer loads. DMS 2.2.1 changed neither the settings nor the
 policy files that the lock-screen installer checks.
 
-After upgrading DMS the built-in UI runs, without face unlock on the lock screen,
-until the override is staged again with `--apply`.
+After an upgrade, the built-in UI waits for Submit to start PAM. Automatic
+face unlock requires a compatible override and the password-first Howdy stack.
+
+### Calendar on DMS 2.2.1
+
+On a short Dash card, the full-height `+N` label pushes event dots into the
+day number. The patch keeps up to three dots visible and shows the remaining
+count when it fits below the date and inside the cell. The event list is unchanged.
+
+Run `python3 scripts/check-dms-calendar-extra-events.py` to check six layouts
+from 300×220 to 520×420 at 100% and 115% text scale, with and without week
+numbers and up to 15 events a day. Use `--unpatched --source-dir PRISTINE_DMS_UI`
+to reproduce the overlap. For screenshots, use `--evidence /absolute/path.png`
+and optionally `--evidence-phase 2` for taller cells.
+
+### Launcher and clipboard
 
 DMS 2.0.0 is no longer supported. Its slider smoothing, inline quick-access
 pages and row-only launcher patch were removed on 2026-11-24. A 2.0.0 source is
@@ -35,7 +49,7 @@ Check the launcher rows against pristine DMS UI input:
 
 ```bash
 python3 scripts/check-dms-launcher-text.py --source-dir PRISTINE_DMS_UI
-python3 scripts/check-dms-launcher-text.py --source-dir PRISTINE_DMS_UI --unpatched  # reproduces the overflow
+python3 scripts/check-dms-launcher-text.py --source-dir PRISTINE_DMS_UI --unpatched  # reproduces the 2.1.2 overflow
 ```
 
 It stages the override into a temporary directory, checks that the launch
@@ -46,7 +60,7 @@ searched plain dmenu rows, explicit dmenu HTML, 115% text scale and unchanged
 payloads. DMS's components need a real window backend, so the fixture runs on
 a private Xwayland inside a headless KWin, both in bubblewrap with a read-only
 root, throwaway HOME and `/tmp`, private D-Bus and no network. It needs
-`bwrap`, `kwin_wayland`, `Xwayland` and `qs`; nothing reaches the running
+`bwrap`, `kwin_wayland`, `Xwayland` and either `dms qs` (2.2.1) or `qs` (2.1.2). Nothing reaches the running
 desktop, its settings or the clipboard. Without `--source-dir` it stages from
 the running shell's `dms.path` (under `XDG_RUNTIME_DIR`), like the configure
 helper. It first copies that input into private storage, replacing symlinks
@@ -71,8 +85,8 @@ accessible name and copy, paste, edit and pin actions retain the original data.
 This renderer is included in the source and launch fingerprints.
 
 ```bash
-python3 scripts/check-dms-clipboard-history-text.py --source-dir PRISTINE_DMS_2.1.2_UI
-python3 scripts/check-dms-clipboard-history-text.py --source-dir PRISTINE_DMS_2.1.2_UI --unpatched  # reproduces the overflow
+python3 scripts/check-dms-clipboard-history-text.py --source-dir PRISTINE_DMS_UI
+python3 scripts/check-dms-clipboard-history-text.py --source-dir PRISTINE_DMS_UI --unpatched  # reproduces the overflow
 ```
 
 It uses the launcher check's `dms.path` lookup, private staging, launch-guard checks and isolated
