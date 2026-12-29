@@ -102,6 +102,19 @@ profiles, and link drift. Review `unlisted.txt` before deciding whether software
 belongs in a package profile; it is never a removal list. Installed names may
 also differ from selected providers, such as `nodejs-lts-*` versus `nodejs`.
 
+To see how far the machines have moved away from this repository, run:
+
+```bash
+python3 scripts/drift-report.py            # laptop, desktop and homelab-dev
+python3 scripts/drift-report.py laptop
+```
+
+It lists missing commits, commits on no remote, stashes, files that differ from
+master, broken links and missing packages. It only reads, and reaches other
+machines over SSH by their name. It runs a machine's own linker check only if
+that linker matches a published version, because old ones ignore `--check`.
+It exits 1 when it finds drift and 2 when something could not be checked.
+
 For everyday changes: edit the repo, run the check, preview and apply links,
 verify the affected app, then commit and push the reviewed change. Fetch and
 integrate it in the other host's independent checkout, preserving any local

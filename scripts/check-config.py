@@ -57,6 +57,7 @@ def main():
         "check-agent-roadmap.py",
         "check-asahi-build.py",
         "check-deployment.py",
+        "check-drift-report.py",
         "check-dms-config.py",
         "check-dms-network-status.py",
         "check-eduvpn-panel.py",
