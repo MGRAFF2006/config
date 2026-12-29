@@ -1,0 +1,36 @@
+--- a/compare.py
++++ b/compare.py
+@@ -2,0 +3,15 @@
++
++# The PAM module passes only the username. Workers run in isolated Python
++# interpreters and execute the same detector, threshold and extra checks.
++import os
++import sys
++sys.path.insert(0, os.path.dirname(os.path.realpath(__file__)))
++sys.path.insert(0, "/usr/local/lib/howdy-dual")
++import dual_camera
++import paths_factory
++
++if len(sys.argv) == 2:
++	sys.exit(dual_camera.authenticate(__file__, sys.argv[1], paths_factory.config_file_path()))
++if len(sys.argv) != 3 or sys.argv[2] not in ("rgb", "ir"):
++	sys.exit(12)
++camera = sys.argv[2]
+@@ -13,2 +27,0 @@
+-import sys
+-import os
+@@ -26 +38,0 @@
+-import paths_factory
+@@ -140,0 +153 @@
++	models = [m for m in models if dual_camera.model_for_camera(m, camera)]
+@@ -147 +160 @@
+-if len(models) < 1:
++if not encodings:
+@@ -152,0 +166 @@
++dual_camera.configure(config, camera)
+@@ -191 +205 @@
+-video_capture = VideoCapture(config)
++video_capture = dual_camera.open_camera(config, camera, VideoCapture)
+@@ -377 +391 @@
+-			exit(0)
++			exit(dual_camera.MATCH)
