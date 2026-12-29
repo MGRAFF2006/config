@@ -22,25 +22,32 @@ def main():
         def git(*arguments, cwd=repo):
             subprocess.run(["git", *arguments], cwd=cwd, env=env, check=True, capture_output=True)
 
-        def report():
+        def report(unchecked=()):
             before = subprocess.check_output(["git", "status", "--porcelain"], cwd=repo, env=env)
             # Remote machines receive the script on standard input, so do the same here.
             result = subprocess.run([sys.executable, "-", "--probe", "laptop"], input=SCRIPT.read_text(),
                                     env=env, capture_output=True, text=True, check=True)
             assert subprocess.check_output(["git", "status", "--porcelain"], cwd=repo, env=env) == before
-            return "\n".join(json.loads(result.stdout))
+            answer = json.loads(result.stdout)
+            assert len(answer["unchecked"]) == len(unchecked), answer
+            for expected, problem in zip(unchecked, answer["unchecked"]):
+                assert expected in problem, answer
+            return "\n".join(answer["findings"])
 
         binaries.mkdir()
-        # Only "present" is installed; -Q hyprland fails, so its lists are skipped.
-        (binaries / "pacman").write_text('#!/bin/sh\n[ "$1" = -T ] || exit 1\nshift\n'
-                                         'for name; do [ "$name" = present ] || echo "$name"; done\n')
+        # Like pacman -T: print what is missing and exit 127. Only "present" is installed.
+        (binaries / "pacman").write_text('#!/bin/sh\n[ "$1" = -T ] || exit 1\nshift\nstatus=0\n'
+                                         'for name; do [ "$name" = present ] || { echo "$name"; status=127; }; done\n'
+                                         'exit $status\n')
         (binaries / "pacman").chmod(0o755)
         (repo / "packages").mkdir(parents=True)
         (repo / "scripts").mkdir()
-        for name in ("common", "laptop-kde", "aur-common", "aur-laptop"):
+        for name in ("common", "laptop-kde", "aur-common", "aur-laptop", "hyprland-dms", "aur-hyprland-dms"):
             (repo / f"packages/{name}.txt").write_text("# comment\npresent\n")
         linker = repo / "scripts/link-home.sh"
-        linker.write_text("echo OK .zshrc\n")
+        linker.write_text("# --dry-run|--check)\necho OK .zshrc\n")
+        (repo / "scripts/configure-ssh.py").write_text("")
+        (repo / "scripts/install-agent-kit.sh").write_text("")
         (repo / "kept").write_text("one\n")
         git("init", "-q", "--bare", "-b", "master", str(origin), cwd=home)
         git("init", "-q", "-b", "master")
@@ -71,11 +78,29 @@ def main():
         (home / ".config").mkdir()
         (home / ".config/gone").symlink_to(repo / "removed")
         (home / ".config/other").symlink_to(home / "unrelated")
-        linker.write_text("echo OK .zshrc\necho 'MISSING or different link: .bashrc'\nexit 1\n")
         text = report()
         assert "1 commits that exist on no remote" in text and "Local only" in text, text
         assert "1 links to files that no longer exist: .config/gone" in text, text
-        assert "1 problems from the linker: MISSING or different link: .bashrc" in text, text
+
+        # A linker that is not the published one may install, so it must not run.
+        published = linker.read_text()
+        linker.write_text(f"touch {home}/linker-ran\n")
+        report(unchecked=["scripts/link-home.sh differs from master"])
+        git("commit", "-qam", "Old linker")
+        git("push", "-q", "--force")
+        report(unchecked=["no --check option"])
+        assert not (home / "linker-ran").exists()
+        linker.write_text(published + "echo 'MISSING or different link: .bashrc'\necho 'No SSH includes' >&2\nexit 1\n")
+        git("commit", "-qam", "Linker with findings")
+        git("push", "-q")
+        text = report()
+        assert "2 problems from the linker: MISSING or different link: .bashrc, No SSH includes" in text, text
+
+        # Failed commands must never look like a clean machine.
+        working = (binaries / "pacman").read_text()
+        (binaries / "pacman").write_text("#!/bin/sh\necho broken >&2\nexit 1\n")
+        report(unchecked=["packages: pacman failed: broken"])
+        (binaries / "pacman").write_text(working)
 
         # Another machine pushed: the report must not claim to be up to date.
         other = home / "other"
@@ -86,6 +111,10 @@ def main():
         assert "master has commits this checkout has not fetched" in report()
         git("fetch", "-q")
         assert "1 listed packages not installed: absent" in report()
+        (repo / ".git/index").write_text("corrupt")
+        result = subprocess.run([sys.executable, "-", "--probe", "laptop"], input=SCRIPT.read_text(),
+                                env=env, capture_output=True, text=True, check=True)
+        assert json.loads(result.stdout)["unchecked"][0].startswith("Git: git "), result.stdout
     print("PASS: drift report for Git state, links and packages, without changing the checkout")
 
 

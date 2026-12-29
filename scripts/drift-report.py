@@ -4,30 +4,40 @@
 Usage: python3 scripts/drift-report.py [laptop] [desktop] [homelab-dev]
 
 Without arguments all three are checked. Other machines are read over SSH, using
-the machine name as the host. Exits 1 on drift and 2 if a machine was not checked.
+the machine name as the host. Exits 1 on drift and 2 if something was not checked.
 """
 from collections import Counter
 import json
 import os
 from pathlib import Path
-import re
 import shutil
 import subprocess
 import sys
 
 MACHINES = {
-    "laptop": ("common", "laptop-kde", "aur-common", "aur-laptop"),
+    "laptop": ("common", "laptop-kde", "aur-common", "aur-laptop", "hyprland-dms", "aur-hyprland-dms"),
     "desktop": ("common", "desktop-dwm", "aur-common", "aur-desktop"),
     "homelab-dev": ("debian-homelab-dev",),
 }
-HYPRLAND = ("hyprland-dms", "aur-hyprland-dms")
+HYPRLAND = ("hyprland-dms", "aur-hyprland-dms")  # Optional on the desktop.
 LINK_ROOTS = (".", ".config", ".config/systemd/user", ".local/bin", ".local/share/applications", ".claude", ".ssh")
 SHOWN = 8
+
+
+class NotChecked(Exception):
+    """A command failed, so its silence must not look like a clean result."""
 
 
 def run(*command, cwd=None):
     result = subprocess.run(command, cwd=cwd, capture_output=True, text=True)
     return result.stdout if result.returncode == 0 else None
+
+
+def need(*command, cwd=None):
+    result = subprocess.run(command, cwd=cwd, capture_output=True, text=True)
+    if result.returncode:
+        raise NotChecked(f"{' '.join(command[:2])} failed: {result.stderr.strip()[-200:]}")
+    return result.stdout
 
 
 def listing(title, items, total=None):
@@ -45,42 +55,42 @@ def files(title, paths):
 
 def check_git(repo):
     def git(*arguments):
-        return run("git", *arguments, cwd=repo)
+        return need("git", *arguments, cwd=repo)
 
     findings = []
-    remote = git("ls-remote", "origin", "refs/heads/master")
+    remote = run("git", "ls-remote", "origin", "refs/heads/master", cwd=repo)
     latest = remote.split()[0] if remote else None
     if latest is None:
         findings.append("could not ask GitHub for the current master; comparing with the last fetch")
-    elif git("cat-file", "-e", latest) is None:
+    elif run("git", "cat-file", "-e", latest, cwd=repo) is None:
         findings.append("master has commits this checkout has not fetched")
         latest = None
     master = latest or "refs/remotes/origin/master"
-    counts = git("rev-list", "--left-right", "--count", f"HEAD...{master}")
-    if counts is None:
-        return findings + ["origin/master is missing"]
-    ahead, behind = map(int, counts.split())
+    ahead, behind = map(int, git("rev-list", "--left-right", "--count", f"HEAD...{master}").split())
     if ahead or behind:
         findings.append(f"checkout is {behind} commits behind master and {ahead} ahead")
-    unpushed = (git("log", "--branches", "HEAD", "--not", "--remotes", "--format=%h %s") or "").splitlines()
+    unpushed = git("log", "--branches", "HEAD", "--not", "--remotes", "--format=%h %s").splitlines()
     if unpushed:
         findings.append(listing("commits that exist on no remote", unpushed))
 
+    if stashes := git("stash", "list", "--format=%s").splitlines():
+        findings.append(listing("stashes", stashes))
+
     in_master = {}
-    for entry in (git("ls-tree", "-rz", master) or "").split("\0"):
+    for entry in git("ls-tree", "-rz", master).split("\0"):
         if entry:
             meta, path = entry.split("\t", 1)
             in_master[path] = meta.split()[2]
     changed = set()
     for command in (("diff", "--name-only", "-z", "HEAD"), ("ls-files", "-o", "--exclude-standard", "-z")):
-        changed.update(path for path in (git(*command) or "").split("\0") if path)
+        changed.update(path for path in git(*command).split("\0") if path)
     unique, missing = [], []
     for path in sorted(changed):
         file = Path(repo, path)
         if file.is_symlink():
             same = path in in_master and git("cat-file", "blob", in_master[path]) == os.readlink(file)
         elif file.is_file():
-            same = (git("hash-object", "--", path) or "").strip() == in_master.get(path)
+            same = git("hash-object", "--", path).strip() == in_master.get(path)
         elif file.is_dir():
             continue  # A nested repository keeps its own history.
         else:
@@ -96,15 +106,8 @@ def check_git(repo):
     return findings
 
 
-def check_links(repo, machine):
+def check_links(repo):
     findings = []
-    result = subprocess.run(["bash", str(repo / "scripts/link-home.sh"), machine, "--check"],
-                            capture_output=True, text=True)
-    wrong = [line for line in result.stdout.splitlines() if re.match(r"(MISSING|RETIRED|CHECK)", line)]
-    if wrong:
-        findings.append(listing("problems from the linker", wrong))
-    elif result.returncode:
-        findings.append(f"the linker check failed: {result.stderr.strip()[-200:]}")
     dangling = set()
     for root in LINK_ROOTS:
         directory = Path.home() / root
@@ -116,25 +119,48 @@ def check_links(repo, machine):
     return findings
 
 
+def check_linker(repo, machine):
+    # Old linkers ignore --check and install instead. Only run one that was
+    # published together with its helpers and is known to support the option.
+    for path in ("scripts/link-home.sh", "scripts/configure-ssh.py", "scripts/install-agent-kit.sh"):
+        published = {run("git", "rev-parse", "-q", "--verify", f"refs/remotes/origin/{branch}:{path}", cwd=repo)
+                     for branch in ("master", "agent-kit/approved")} - {None}
+        if need("git", "hash-object", "--", path, cwd=repo) not in published:
+            raise NotChecked(f"{path} differs from master, so it was not run")
+    linker = repo / "scripts/link-home.sh"
+    if "--dry-run|--check)" not in linker.read_text():
+        raise NotChecked("this linker has no --check option")
+    result = subprocess.run(["bash", str(linker), machine, "--check"], capture_output=True, text=True)
+    if not result.returncode:
+        return []
+    lines = [line for line in result.stdout.splitlines() if line and not line.startswith("OK ")]
+    return [listing("problems from the linker", lines + result.stderr.splitlines() or ["no details given"])]
+
+
 def check_packages(repo, machine):
     if shutil.which("pacman"):
         # -T also accepts a package that provides the listed name.
-        lists = MACHINES[machine] + (HYPRLAND if run("pacman", "-Q", "hyprland") else ())
+        lists = MACHINES[machine]
+        if machine == "desktop" and run("pacman", "-Q", "hyprland"):
+            lists += HYPRLAND
+
         def absent(names):
-            return subprocess.run(["pacman", "-T", *names], capture_output=True, text=True).stdout.split()
+            result = subprocess.run(["pacman", "-T", *names], capture_output=True, text=True)
+            if result.returncode not in (0, 127):  # 127 means some are missing.
+                raise NotChecked(f"pacman failed: {result.stderr.strip()[-200:]}")
+            return result.stdout.split()
     elif shutil.which("dpkg-query"):
         lists = MACHINES[machine]
+
         def absent(names):
-            installed = run("dpkg-query", "-W", "-f", "${Package} ${db:Status-Status}\n") or ""
+            installed = need("dpkg-query", "-W", "-f", "${Package} ${db:Status-Status}\n")
             present = {line.split()[0] for line in installed.splitlines() if line.endswith(" installed")}
             return [name for name in names if name not in present]
     else:
-        return ["no supported package manager found"]
+        raise NotChecked("no supported package manager found")
     wanted = set()
     for name in lists:
-        text = run("git", "show", f"refs/remotes/origin/master:packages/{name}.txt", cwd=repo)
-        if text is None:
-            return [f"packages/{name}.txt is not on master"]
+        text = need("git", "show", f"refs/remotes/origin/master:packages/{name}.txt", cwd=repo)
         wanted.update(line.split("#")[0].strip() for line in text.splitlines())
     missing = absent(sorted(wanted - {""}))
     return [listing("listed packages not installed", missing)] if missing else []
@@ -142,11 +168,17 @@ def check_packages(repo, machine):
 
 def probe(machine):
     repo = Path.home() / "Documents/config"
-    if not (repo / ".git").exists():
-        return ["~/Documents/config is not a Git checkout"]
     os.environ["GIT_TERMINAL_PROMPT"] = "0"
     os.environ["GIT_OPTIONAL_LOCKS"] = "0"
-    return check_git(repo) + check_links(repo, machine) + check_packages(repo, machine)
+    findings, unchecked = [], []
+    for name, check in (("Git", lambda: check_git(repo)), ("links", lambda: check_links(repo)),
+                        ("linker", lambda: check_linker(repo, machine)),
+                        ("packages", lambda: check_packages(repo, machine))):
+        try:
+            findings += check()
+        except (NotChecked, OSError) as error:
+            unchecked.append(f"{name}: {error}")
+    return {"findings": findings, "unchecked": unchecked}
 
 
 def this_machine():
@@ -173,17 +205,19 @@ def main():
                        f"python3 - --probe {machine}"]
         try:
             result = subprocess.run(command, input=source, capture_output=True, text=True, timeout=180)
-            findings = json.loads(result.stdout.splitlines()[-1])
+            report = json.loads(result.stdout.splitlines()[-1])
+            findings, unchecked = report["findings"], report["unchecked"]
         except (subprocess.TimeoutExpired, IndexError, ValueError) as error:
             reason = "timed out" if isinstance(error, subprocess.TimeoutExpired) else result.stderr.strip()[-200:]
             print(f"{machine}: not checked ({reason or 'no answer'})")
             status = 2
             continue
-        print(f"{machine}: {'matches master' if not findings else ''}".rstrip())
+        print(f"{machine}: {'matches master' if not findings + unchecked else ''}".rstrip())
         for finding in findings:
             print(f"  - {finding}")
-        if findings:
-            status = max(status, 1)
+        for problem in unchecked:
+            print(f"  ! not checked, {problem}")
+        status = max(status, 2 if unchecked else 1 if findings else 0)
     return status
 
 
