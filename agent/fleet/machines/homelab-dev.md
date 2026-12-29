@@ -1,5 +1,8 @@
 # Hetzner development VM
 
+This VM also manages homelab-services and, through a fixed command list,
+homelab-pve: [access without the laptop](../HOMELAB.md#access-without-the-laptop).
+
 ## Agent administration — verified 2026-12-13
 
 From the local `humunkulud` account, the existing `agent` account ran
