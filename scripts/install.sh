@@ -118,7 +118,7 @@ Next steps:
   to preview exclusions, then add --apply to migrate existing shares with a backup.
   Do not separately sync ~/.config/nvim or ~/.config/alacritty (symlinked config).
 - Start nvim to install its plugins. Restore credentials from Bitwarden locally.
-- Review firewall rules before enabling ufw. For laptop login setup, review scripts/install-hyprland-dms.sh laptop --with-greeter.
+- Review firewall rules before enabling ufw. A fresh laptop has no login screen yet: follow docs/hyprland-dms.md to install the greeter and enable greetd.
 - Desktop: restore the custom DWM checkout and its scripts before starting X.
 DONE
 if "$skip_aur"; then echo 'AUR installation was skipped; AUR applications still need to be installed.'; fi

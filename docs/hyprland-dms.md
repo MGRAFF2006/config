@@ -55,6 +55,8 @@ At your existing login manager pick **Hyprland**. The managed DMS greeter hides 
 The default installer does not switch display managers or modify PAM.
 The `--with-greeter` option installs the managed laptop PAM and greetd files;
 review them before enabling greetd or disabling the current display manager.
+On a fresh laptop without a display manager, enable it after that review:
+`sudo systemctl enable greetd.service`, then reboot. Keep a TTY login at hand.
 
 Your compositor config is already Lua (`~/.config/hypr/hyprland.lua`). The
 greeter’s own mini-Hyprland must also use Lua (`/etc/greetd/dms-hypr.lua`);
@@ -384,7 +386,8 @@ first. Verify the Plasma session files and remove the managed override at
 greeter setup hides it again. Keep Hyprland and greetd until a replacement
 session has been tested. The desktop can still start DWM.
 
-**Package rollback:** first log into Plasma/DWM, then preview and remove only
+**Package rollback:** first log into another working session (DWM, or Plasma
+once restored as above), then preview and remove only
 packages introduced by the optional-session installer:
 
 ```bash
