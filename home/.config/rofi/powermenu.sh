@@ -2,6 +2,7 @@
 
 ## Author : Aditya Shakya (adi1090x)
 ## Github : @adi1090x
+## Modified by Mathis Graff, 2026. License: GPL-3.0
 
 # CMDs
 uptime="`uptime -p | sed -e 's/up //g'`"
