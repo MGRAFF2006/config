@@ -54,3 +54,7 @@ bash scripts/audit-system.sh laptop
 ```
 
 The first command checks scripts and settings and links everything into temporary home directories. It needs shellcheck, Git, SSH, rsync and tmux, and also runs on GitHub. The second one compares the machine with the package lists.
+
+## License
+
+[MIT](LICENSE), except for the parts that belong to others. Some of them may not be reused at all, such as the `docx`, `pdf`, `pptx` and `xlsx` skills: see [third-party parts](THIRD_PARTY_NOTICES.md).
