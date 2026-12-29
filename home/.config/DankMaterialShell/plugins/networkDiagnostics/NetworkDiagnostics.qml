@@ -49,9 +49,10 @@ PluginComponent {
         if (refreshing) return;
         refreshing = true;
         const requestRevision = connectionRevision;
-        const screenKey = parentScreen?.name || "default";
         const command = linkConnected && interfaceName ? [statusCommand, "--interface", interfaceName] : [statusCommand];
-        Proc.runCommand("networkDiagnostics.status." + screenKey, command, (stdout, exitCode) => {
+        // Each bar owns its poll. Reusing the screen name lets an old process
+        // deliver its output to a replacement widget on the same display.
+        Proc.runCommand(null, command, (stdout, exitCode) => {
             refreshing = false;
             if (requestRevision !== connectionRevision) {
                 Qt.callLater(refresh);
@@ -78,7 +79,7 @@ PluginComponent {
             } catch (error) {
                 refreshError = "Network diagnostics returned invalid data. Retry, or check dms-network-status.";
             }
-        }, 100);
+        }, 100, undefined, root);
     }
 
     function latency(value, missing = "No reply") {
