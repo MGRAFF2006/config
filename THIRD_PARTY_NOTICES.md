@@ -23,11 +23,11 @@ The XML schemas inside them come from Ecma and ISO (Office Open XML), Microsoft 
 | --- | --- | --- |
 | `home/.config/rofi/powermenu.sh`, `home/.config/rofi/themes_backup/powermenu.rasi` | Aditya Shakya, [adi1090x/rofi](https://github.com/adi1090x/rofi); both adapted | [GPL-3.0](licenses/GPL-3.0.txt) |
 | `home/.config/hypr/hyprsplit` | [shezdy](https://github.com/shezdy/hyprsplit) | [BSD-3-Clause](home/.config/hypr/hyprsplit/LICENSE) |
-| `home/.config/nvim` | [kickstart.nvim](https://github.com/nvim-lua/kickstart.nvim), adapted | [MIT](home/.config/nvim/LICENSE.md) |
+| `home/.config/nvim`, except `colors/dms.lua` | [kickstart.nvim](https://github.com/nvim-lua/kickstart.nvim), adapted | [MIT](home/.config/nvim/LICENSE.md) |
 | `home/.config/starship.toml` | [Starship](https://starship.rs/presets/pastel-powerline), Pastel Powerline preset, adapted | [ISC](licenses/starship-ISC.txt) |
 | `home/.config/alacritty/nordic.toml` | [Alacritty themes](https://github.com/alacritty/alacritty-theme), port of Alexander van Zyl's Nordic; background and foreground adapted | [Apache-2.0](licenses/alacritty-theme-Apache-2.0.txt) |
 | `home/.config/gtk-3.0/gtk.css` | [matugen-themes](https://github.com/InioX/matugen-themes), generated from its GTK template | [MIT](licenses/matugen-themes-MIT.txt) |
-| Defaults in `home/.config/hypr/dms`, patches in `home/.config/DankMaterialShell/shell-patches` | [DankMaterialShell](https://github.com/AvengeMedia/DankMaterialShell) | [MIT](licenses/DankMaterialShell-MIT.txt) |
+| `home/.config/hypr/hyprland.lua` (adapted), defaults in `home/.config/hypr/dms`, `home/.config/nvim/colors/dms.lua`, patches in `home/.config/DankMaterialShell/shell-patches` | [DankMaterialShell](https://github.com/AvengeMedia/DankMaterialShell) | [MIT](licenses/DankMaterialShell-MIT.txt) |
 | `system/howdy/config.ini`, `system/howdy/dual-camera.patch` | [Howdy](https://github.com/boltgolt/howdy) | [MIT](licenses/howdy-MIT.txt) |
 | `packages/aur-builds/howdy-tpm/hardening.patch` | [howdy-tpm](https://github.com/jibsta210/howdy-tpm) | [MIT](licenses/howdy-tpm-MIT.txt) |
 | `packages/aur-builds/wispr-flow-appimage/PKGBUILD` | [wispr-flow-linux](https://github.com/wispr-flow-linux/wispr-flow-linux), adapted | [Unlicense](https://github.com/wispr-flow-linux/wispr-flow-linux/blob/main/UNLICENSE) |
