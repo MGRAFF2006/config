@@ -40,32 +40,59 @@ function describeWindows(tree, log) {
       : /credentials|sign.?in|log.?in/i.test(title) ? 'sign-in' : 'other');
   if (!kinds.length) return '';
   let pending = null;
-  for (const [, state, server] of log.matchAll(/mail\.asyncprompter: (Running prompt|Finished running prompter) for (\S*)/g)) {
+  for (const [, state, server] of log.matchAll(/mail\.asyncprompter: "?(Running prompt|Finished running prompter) for ([^\s"]*)/g)) {
     pending = state === 'Running prompt' ? server : null;
   }
   const host = pending?.match(/^[a-z]+:\/\/([A-Za-z0-9.-]+)/)?.[1];
   return `Open window in the mail client: ${kinds.join(', ')}${pending === null ? '' : ` (waiting for ${host || 'an unnamed server'})`}.`;
 }
 
-async function openWindows() {
-  try {
-    const show = async property => (await execFile('systemctl', ['--user', 'show', 'agent-mail.service', '-p', property, '--value'])).stdout.trim();
-    const pids = (await fs.readFile(`/sys/fs/cgroup${await show('ControlGroup')}/cgroup.procs`, 'utf8')).trim().split('\n');
-    for (const pid of pids) {
-      const environment = Object.fromEntries((await fs.readFile(`/proc/${pid}/environ`, 'utf8').catch(() => ''))
-        .split('\0').map(line => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]));
-      if (!environment.XAUTHORITY?.includes('/xvfb-run.')) continue;
-      const { stdout: tree } = await execFile('xwininfo', ['-root', '-tree'], { timeout: 10000,
-        env: { ...process.env, DISPLAY: environment.DISPLAY, XAUTHORITY: environment.XAUTHORITY } });
-      const { stdout: log } = await execFile('journalctl', ['--user', '-o', 'cat', '--no-pager', '-g', 'mail.asyncprompter',
-        `_SYSTEMD_INVOCATION_ID=${await show('InvocationID')}`], { timeout: 20000, maxBuffer: 16 * 1024 * 1024 }).catch(() => ({ stdout: '' }));
-      return describeWindows(tree, log);
-    }
-  } catch { /* The refresh result matters more than this hint. */ }
-  return '';
+// Run a command on the private display of the mail client.
+async function onDisplay(command, args) {
+  const pids = (await fs.readFile(`/sys/fs/cgroup${await unit('ControlGroup')}/cgroup.procs`, 'utf8')).trim().split('\n');
+  for (const pid of pids) {
+    const environment = Object.fromEntries((await fs.readFile(`/proc/${pid}/environ`, 'utf8').catch(() => ''))
+      .split('\0').map(line => [line.slice(0, line.indexOf('=')), line.slice(line.indexOf('=') + 1)]));
+    if (!environment.XAUTHORITY?.includes('/agent-mail/xvfb-run.')) continue;
+    return (await execFile(command, args, { timeout: 10000,
+      env: { ...process.env, DISPLAY: environment.DISPLAY, XAUTHORITY: environment.XAUTHORITY } })).stdout;
+  }
+  throw new Error('The mail client has no display.');
 }
 
-async function refreshInboxes({ call, restart, file = defaultFile, pause = sleep, now = Date.now }) {
+const unit = async property => (await execFile('systemctl',
+  ['--user', 'show', 'agent-mail.service', '-p', property, '--value'])).stdout.trim();
+
+async function openWindows() {
+  try {
+    const { stdout: log } = await execFile('journalctl', ['--user', '-o', 'cat', '--no-pager', '-g', 'mail.asyncprompter',
+      `_SYSTEMD_INVOCATION_ID=${await unit('InvocationID')}`], { timeout: 20000, maxBuffer: 16 * 1024 * 1024 }).catch(() => ({ stdout: '' }));
+    return describeWindows(await onDisplay('xwininfo', ['-root', '-tree']), log);
+  } catch { return ''; } // The refresh result matters more than this hint.
+}
+
+// An alert only reports something and has a single OK button in its lower right
+// corner. A password request on top of it must stay: cancelling one turns calendars off.
+function alertButton(tree) {
+  const top = tree.split('\n').find(line => /^\s*0x\w+ ".*": \("Thunderbird" /.test(line));
+  const match = top?.match(/"Alert": .*?(\d+)x(\d+)\+-?\d+\+-?\d+\s+\+(\d+)\+(\d+)\s*$/);
+  if (!match) return null;
+  const [width, height, x, y] = match.slice(1).map(Number);
+  return [x + width - 56, y + height - 28];
+}
+
+// Microsoft sometimes refuses a valid sign-in once. The client then waits for
+// someone to confirm an alert before it tries again.
+async function closeAlert() {
+  try {
+    const button = alertButton(await onDisplay('xwininfo', ['-root', '-tree']));
+    if (!button) return;
+    await onDisplay('python3', [path.join(__dirname, 'agent-mail-click.py'), ...button.map(String)]);
+    console.log('Closed an alert in the mail client.');
+  } catch { /* The next attempt shows whether it mattered. */ }
+}
+
+async function refreshInboxes({ call, restart, closeAlert = async () => {}, file = defaultFile, pause = sleep, now = Date.now }) {
   const freshness = await readFreshness(file);
   const store = async () => {
     await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
@@ -89,7 +116,7 @@ async function refreshInboxes({ call, restart, file = defaultFile, pause = sleep
   const attempt = async tries => {
     let outcome;
     for (let i = 0; i < tries; i++) {
-      if (i) await pause(10000);
+      if (i) { await closeAlert(); await pause(10000); }
       try { outcome = await failed(); } catch { outcome = ['client']; allFailed = true; }
       if (!outcome.length) break;
     }
@@ -109,7 +136,7 @@ async function refreshInboxes({ call, restart, file = defaultFile, pause = sleep
   return { failed: remaining, restarted };
 }
 
-module.exports = { refreshInboxes, describeWindows, readFreshness, staleFolders, describeStale };
+module.exports = { refreshInboxes, describeWindows, alertButton, readFreshness, staleFolders, describeStale };
 if (require.main === module) {
   const { call } = require('./agent-mail.cjs');
   const restart = async () => {
@@ -117,7 +144,7 @@ if (require.main === module) {
     if (windows) console.error(windows);
     await execFile('systemctl', ['--user', 'restart', 'agent-mail.service'], { timeout: 60000 });
   };
-  refreshInboxes({ call, restart }).then(async ({ failed, restarted }) => {
+  refreshInboxes({ call, restart, closeAlert }).then(async ({ failed, restarted }) => {
     if (restarted) console.log('Mail could not be refreshed; restarted agent-mail.service.');
     if (failed.length) { console.error(`Still not refreshed: ${failed.join(', ')}. ${await openWindows()}`.trim()); process.exitCode = 1; }
     else console.log('All inboxes refreshed.');

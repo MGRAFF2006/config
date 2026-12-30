@@ -43,7 +43,8 @@ single accounts, on every hourly run if no inbox can be refreshed.
 Mail older than two hours counts as old: the inbox job skips that inbox and fails,
 and the brief starts with a warning. An error also names a window that is open on
 Thunderbird's invisible screen, by kind and server: an unanswered password request
-blocks every later sign-in. The refresh times are in
+blocks every later sign-in. Plain alerts are confirmed automatically, password
+requests are not. The refresh times are in
 `~/.local/state/agent-life/mail-freshness.json`.
 
 Setup enables the dashboard service and adds only `/morning` to persistent
