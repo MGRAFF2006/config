@@ -1,10 +1,20 @@
 # Guarded DMS UI override
 
 `scripts/configure-dms-smooth-sliders.py` stages reviewed, version-specific QML
-patches for DMS 2.1.2 into a user-local copy of the shell UI and launches that
+patches for DMS 2.1.2 and 2.2.1 into a user-local copy of the shell UI and launches that
 copy only while it still matches. It keeps launcher and clipboard-history text
 inside their rows. The script and manifest keep their original slider names so
 existing stages and session launchers continue to work.
+
+DMS 2.2.1 needs two of the patches: `clipboard-history-text-bounds-2.2.patch` and
+`howdy-lock-2.2.patch`. Its launcher keeps text inside the rows itself and lets
+image captions use two lines. The 2.1 face-unlock patch must not be used there: it
+has no context lines, so `patch` accepts it but puts code in the wrong function and
+the lock screen no longer loads. DMS 2.2.1 changed neither the settings nor the
+policy files that the lock-screen installer checks.
+
+After upgrading DMS the built-in UI runs, without face unlock on the lock screen,
+until the override is staged again with `--apply`.
 
 DMS 2.0.0 is no longer supported. Its slider smoothing, inline quick-access
 pages and row-only launcher patch were removed on 2026-11-24. A 2.0.0 source is
@@ -18,7 +28,7 @@ payload and accessible label remain unchanged. Plain `dms dmenu` rows keep
 their generated search emphasis and elide the same way; only rows from
 `dms dmenu --markup-rows` keep explicit rich HTML with wrapping, so their CSS
 font sizes survive. Grid labels stay within two lines and image tile captions
-within one, both with ellipses.
+within one (two in 2.2.1), both with ellipses.
 The guarded patch set fingerprints every patched renderer before applying it.
 
 Check the launcher rows against pristine DMS UI input:
@@ -52,7 +62,7 @@ version, binary and each patched renderer must match before the override
 launches. An upgrade to another version falls back to built-in DMS until its
 source is reviewed again.
 
-The 2.1.2 clipboard-history patch also covers the bar popout and centered history
+The clipboard-history patches also cover the bar popout and centered history
 modal, which share `ClipboardEntry.qml`. Image captions stay on one line, and
 previews wrap long words and elide within the height the row has left below
 the caption, so a single line keeps its full height even with dense spacing at
@@ -83,7 +93,7 @@ human-written PR descriptions, issues and comments. The local config PR records
 the fix and verification; an upstream submission still needs Mathis to review
 the code and write its description.
 
-Stage the reviewed change for the installed DMS 2.1.2 without changing any
+Stage the reviewed change for the installed DMS without changing any
 running shell, then check the launch guard and launcher text:
 
 ```bash

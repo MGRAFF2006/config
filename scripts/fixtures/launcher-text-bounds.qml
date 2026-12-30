@@ -52,7 +52,8 @@ ShellRoot {
                     id: markupRow
                     controller: QtObject { property bool dmenuMarkupRows: true }
                     item: ({ type: "dmenu", name: "Large", subtitle: "", _hRich: true,
-                        _hName: '<span style="font-size:30px; color:red">Large</span>', iconType: "material", icon: "apps" })
+                        _hName: '<span style="font-size:30px; color:red">Large</span>', iconType: "material", icon: "apps",
+                        data: { markup: true } }) // DMS 2.2 marks explicit markup on the item.
                 }
 
                 Row {
@@ -135,7 +136,8 @@ ShellRoot {
             expected = item.item?.type === "dmenu" ? title : String(title).replace(/[\r\n\u2028\u2029]/g, " ");
         }
         for (let child of item.children) {
-            if (child.text === expected && child.font !== undefined && child.mapToItem !== undefined)
+            const text = item.item?.type === "dmenu" ? child.text : child.text?.replace(/[\r\n\u2028\u2029]/g, " ");
+            if (text === expected && child.font !== undefined && child.mapToItem !== undefined)
                 return child;
             const nested = tileLabel(child, expected);
             if (nested) return nested;
@@ -160,9 +162,9 @@ ShellRoot {
         repeat: true
         onTriggered: {
             const imageLabel = root.tileLabel(imageTile);
-            if (!root.check(imageLabel && imageLabel.lineCount === 1 && imageLabel.truncated
+            if (!root.check(imageLabel && imageLabel.lineCount <= 2 && imageLabel.truncated
                     && imageLabel.contentHeight <= imageLabel.height + 1,
-                    "image tile caption stays within one line and elides")) return;
+                    "image tile caption stays within its label and elides")) return;
             if (!root.verifyTile(highlightedTile, true) || !root.verifyTile(plainTile, true)
                     || !root.verifyTile(shortTile, false)) return;
             if (!root.verifyRow(highlighted, true) || !root.verifyRow(multiline, true)
@@ -178,7 +180,9 @@ ShellRoot {
                 interval = 250;
                 return;
             }
-            if (!root.check(root.textItems(highlighted)[1].truncated, "highlighted subtitle also elides on a narrow launcher")) return;
+            // DMS 2.2 shortens the emphasized subtitle itself instead of using native elision.
+            const subtitle = root.textItems(highlighted)[1];
+            if (!root.check(subtitle.truncated || subtitle.text.includes("…"), "highlighted subtitle also elides on a narrow launcher")) return;
             const markupTitle = root.textItems(markupRow)[0];
             if (!root.check(markupTitle.textFormat === Text.RichText && markupTitle.contentHeight >= 30,
                     "explicit dmenu rich markup preserves its CSS font size")) return;
