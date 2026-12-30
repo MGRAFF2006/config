@@ -125,7 +125,7 @@ async function refreshInboxes({ call, restart, closeAlerts = async () => {}, fil
     }
     return outcome;
   };
-  let remaining = await attempt(2);
+  let remaining = await attempt(3);
   let restarted = false;
   if (remaining.length && !(now() - Date.parse(freshness.restartedAt) < RESTART_INTERVAL[allFailed ? 'all' : 'some'])) {
     restarted = true;
