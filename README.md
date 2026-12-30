@@ -4,6 +4,10 @@ My setup for a laptop and a desktop: dotfiles, package lists, and scripts that p
 
 **Zsh + Starship · Neovim · Alacritty · Hyprland with Dank Material Shell · DWM**
 
+![Hyprland desktop with a translucent bar and three tiled terminals: Neovim with the shell aliases, system information, and the files of this repository](docs/images/desktop.png)
+
+*The laptop setup from this repository, started in a clean Arch container.*
+
 ## Look around
 
 | Looking for | Where |
