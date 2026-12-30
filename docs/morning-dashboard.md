@@ -31,11 +31,17 @@ The brief needs the private Thunderbird client. Link the units it uses, then
 enable the client, the 07:00 collection and the hourly inbox triage:
 
 ```sh
-systemctl --user link ~/Documents/config/systemd/user/agent-{mail,inbox,morning-brief}.service
+systemctl --user link ~/Documents/config/systemd/user/agent-{mail,mail-refresh,inbox,morning-brief}.service
 systemctl --user enable --now ~/Documents/config/systemd/user/agent-mail.service
 systemctl --user enable --now ~/Documents/config/systemd/user/agent-{inbox,morning-brief}.timer
 systemctl --user start agent-morning-brief.service
 ```
+
+Before the inbox job and the brief, `agent-mail-refresh.service` refreshes every
+inbox. If one cannot be refreshed it restarts Thunderbird, at most every six hours.
+Mail older than two hours counts as old: the inbox job skips that inbox and fails,
+and the brief starts with a warning. The refresh times are in
+`~/.local/state/agent-life/mail-freshness.json`.
 
 Setup enables the dashboard service and adds only `/morning` to persistent
 Tailscale Serve. Existing `/`, `/windows` and other handlers remain in place.
@@ -152,6 +158,7 @@ the page. Local same-user/root access is trusted. Tailscale Funnel is not used.
 
 ```sh
 node scripts/check-agent-life.cjs
+node --test scripts/check-agent-mail-refresh.cjs
 node --test scripts/check-morning-dashboard.cjs scripts/check-agent-garmin.cjs scripts/check-dashboard-sources.cjs
 # Isolated local source UI check using an existing Playwright installation and Chromium:
 # MORNING_PLAYWRIGHT_MODULE=/path/to/playwright MORNING_BROWSER=/usr/bin/chromium \

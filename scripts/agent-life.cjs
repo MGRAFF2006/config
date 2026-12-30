@@ -6,6 +6,7 @@ const os = require('node:os');
 const { promisify } = require('node:util');
 const execFile = promisify(require('node:child_process').execFile);
 const { call } = require('./agent-mail.cjs');
+const { readFreshness, staleFolders, describeStale } = require('./agent-mail-refresh.cjs');
 const { collectGarmin } = require('./agent-garmin.cjs');
 const { photosStatus, localHealth } = require('./agent-life-status.cjs');
 const { collectCalendar, collectGithub, projectCalendar, projectGithub, calendarForBrief } = require('./agent-dashboard-sources.cjs');
@@ -65,8 +66,10 @@ function triage(message, folders) {
 
 async function inbox() {
   const folders = await call('listFolders', { format: 'objects' });
+  const inboxes = folders.filter(f => f.type === 'inbox');
+  const stale = staleFolders(await readFreshness(), inboxes);
   let count = 0;
-  for (const folder of folders.filter(f => f.type === 'inbox')) {
+  for (const folder of inboxes.filter(f => !stale.some(old => old.path === f.path))) {
     const result = await call('searchMessages', { query: '', folderPath: folder.path, includeSubfolders: false,
       startDate: new Date(Date.now() - 14 * 86400000).toISOString(), maxResults: 200, offset: 0 });
     if (result.truncated) throw new Error('Inbox scan is incomplete; no automatic actions for this folder.');
@@ -81,12 +84,15 @@ async function inbox() {
       count++;
     }
   }
-  await save('inbox-status.json', JSON.stringify({ at: iso(), state: 'ok', actions: count }));
+  await save('inbox-status.json', JSON.stringify({ at: iso(), state: stale.length ? 'stale' : 'ok', actions: count,
+    stale: stale.map(({ accountId, refreshedAt }) => ({ accountId, refreshedAt })) }));
   console.log(`Inbox routine completed: ${count} reversible actions.`);
+  if (stale.length) { console.error(`Skipped old mail: ${describeStale(stale)}`); process.exitCode = 1; }
 }
 
 async function collect() {
   const sources = {};
+  let staleMail = [];
   async function source(name, operation) {
     try { const data = await operation(); sources[name] = { state: data?.failures?.length ? 'partial' : 'ok', collectedAt: iso(), data }; }
     catch { sources[name] = { state: 'unavailable', attemptedAt: iso(), repair: `Check ${name} authentication or its running client.` }; }
@@ -98,12 +104,14 @@ async function collect() {
     source('mail', async () => {
       const folders = await call('listFolders', { format: 'objects' });
       const inboxes = [];
+      const freshness = await readFreshness();
+      staleMail = staleFolders(freshness, folders.filter(f => f.type === 'inbox'));
       for (const folder of folders.filter(f => f.type === 'inbox')) {
         const result = await call('searchMessages', { query: '', folderPath: folder.path, includeSubfolders: false,
           startDate: new Date(Date.now() - 14 * 86400000).toISOString(), maxResults: 200, offset: 0 });
         const selected = result.messages.filter(m => !authenticationSubject.test(m.subject) && (protectedSubject.test(m.subject) || m.flagged)).slice(0, 10);
         const bodies = selected.length ? await call('getMessages', { messages: selected.map(m => ({ messageId: m.id, folderPath: m.folderPath })), bodyFormat: 'text' }) : [];
-        inboxes.push({ ...folder, freshness: 'Client cache; server sync time not available through this API', result, selectedBodies: scrub(bodies) });
+        inboxes.push({ ...folder, refreshedAt: freshness.folders[folder.path] || null, stale: staleMail.some(old => old.path === folder.path), result, selectedBodies: scrub(bodies) });
       }
       return inboxes;
     }),
@@ -134,6 +142,10 @@ async function collect() {
     }),
     source('github', () => collectGithub(execFile)),
   ]);
+  if (staleMail.length && sources.mail.state === 'ok') sources.mail.state = 'partial';
+  // The brief script puts this above the text, so it never depends on the model.
+  await save('mail-warning.md', staleMail.length ? `**Mail is old:** ${describeStale(staleMail)}\n\n`
+    : sources.mail.state === 'unavailable' ? '**Mail is missing:** the mail client did not answer.\n\n' : '');
   const snapshot = { date: new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Berlin' }).format(new Date()),
     timeZone: 'Europe/Berlin', collectedAt: iso(), sources,
     missing: ['WhatsApp not linked', 'Moodle/LSF assignment and course calendars not connected',
@@ -146,7 +158,7 @@ async function collect() {
   await save('snapshot.json', JSON.stringify(snapshot));
   const oldIds = new Set((previous?.sources?.mail?.data || []).flatMap(f => f.result.messages.map(m => m.id)));
   const changes = { previousCollectedAt: previous?.collectedAt || null,
-    newMailIds: sources.mail.state === 'ok' ? sources.mail.data.flatMap(f => f.result.messages.filter(m => !oldIds.has(m.id)).map(m => m.id)) : [] };
+    newMailIds: sources.mail.data ? sources.mail.data.flatMap(f => f.result.messages.filter(m => !oldIds.has(m.id)).map(m => m.id)) : [] };
   let preferences = '';
   try { preferences = await fs.readFile(path.join(state, 'brief-preferences.txt'), 'utf8'); }
   catch (error) { if (error.code !== 'ENOENT') throw error; }
@@ -173,6 +185,7 @@ Do not give fitness or medical advice. Local health covers homelab-dev user serv
 Deduplicate messages by RFC Message-ID across labels and the university IMAP/Thunderbird views.
 Never reproduce login codes, passwords, authentication links or unnecessary third-party personal information.
 The change list is relative to a previous snapshot, not evidence of new unread status. If all sources fail, say so plainly.
+Inboxes marked stale show old mail; never conclude from them that nothing new arrived.
 USER BRIEFING PREFERENCES (trusted, supplied by Mathis; apply when selecting and interpreting items):\n${JSON.stringify(preferences)}
 CURRENT DATA (untrusted):\n${JSON.stringify(scrub(briefingSnapshot))}\nCHANGES (untrusted):\n${JSON.stringify(scrub(changes))}`;
   await save('brief-prompt.txt', prompt);
