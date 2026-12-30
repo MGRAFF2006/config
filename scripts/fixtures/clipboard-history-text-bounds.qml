@@ -1,6 +1,7 @@
 import QtQuick
 import Quickshell
 import qs.Common
+import qs.DCommon.Common as DC
 import qs.Modals.Clipboard
 
 ShellRoot {
@@ -35,6 +36,9 @@ ShellRoot {
     QtObject {
         id: testModal
         readonly property var modalFocusScope: null
+        // Synthetic image captions have no backing clipboard image.
+        property int activeImageLoads: 0
+        readonly property int maxConcurrentLoads: 0
         function getEntryType(entry) { return entry.isImage ? "image" : entry.size > 200 ? "long_text" : "text"; }
         function getEntryPreview(entry) { return entry.preview; }
     }
@@ -77,10 +81,27 @@ ShellRoot {
         return null;
     }
 
+    function finish(status) {
+        ticker.running = false;
+        const evidence = Quickshell.env("DMS_CLIPBOARD_EVIDENCE");
+        if (!evidence) {
+            Qt.exit(status);
+            return;
+        }
+        // Render the same case before and after the fix.
+        phase = 0;
+        configure();
+        rows.forceLayout();
+        canvas.grabToImage(result => {
+            result.saveToFile(evidence);
+            Qt.exit(status);
+        });
+    }
+
     function check(condition, message) {
         if (condition) return true;
         console.error("CLIPBOARD_HISTORY_TEXT_FAIL", message);
-        Qt.exit(1);
+        finish(1);
         return false;
     }
 
@@ -88,9 +109,14 @@ ShellRoot {
         Theme.fontScale = scenarios[phase].scale;
         SettingsData.density = scenarios[phase].density === -2 ? "dense" : "default";
     }
-    Component.onCompleted: configure()
+    Component.onCompleted: {
+        DC.Style.theme = Theme;
+        DC.Style.settings = SettingsData;
+        configure();
+    }
 
     Timer {
+        id: ticker
         interval: 1500
         running: true
         repeat: true
@@ -109,7 +135,7 @@ ShellRoot {
                 }
                 if (!root.check(text[0].lineCount === 1, "caption is a single line")) return;
                 if (!root.check(text[1].textFormat === Text.PlainText, "clipboard markup is literal")) return;
-                if (!root.check(row.entry.preview === root.previews[i], "original preview remains intact")) return;
+                if (!root.check(row.entry.preview === root.previews[i] && row.Accessible.name === root.previews[i], "original preview remains intact")) return;
                 if (i === 0 && !root.check(!text[1].truncated, "short text remains readable: phase=" + root.phase)) return;
                 if ((i === 1 || i === 2) && !root.check(text[1].truncated, "long preview elides: entry=" + i + " phase=" + root.phase + " width=" + text[1].width + " lines=" + text[1].lineCount + " height=" + text[1].height + " implicit=" + text[1].implicitHeight + " type=" + row.entryType + " text=" + text[1].text.substring(0,60))) return;
                 if (i === 3 && !root.check(text[0].truncated, "long image caption elides")) return;
@@ -121,12 +147,7 @@ ShellRoot {
                 return;
             }
             console.warn("CLIPBOARD_HISTORY_TEXT_PASS: real history rows at 550/320px, font scales 1.15/1.5, normal/dense density including dense at 150%; multiline, URLs, image captions, literal markup, short text and unchanged previews");
-            running = false;
-            const evidence = Quickshell.env("DMS_CLIPBOARD_EVIDENCE");
-            if (evidence)
-                canvas.grabToImage(result => { result.saveToFile(evidence); Qt.quit(); });
-            else
-                Qt.quit();
+            root.finish(0);
         }
     }
 }

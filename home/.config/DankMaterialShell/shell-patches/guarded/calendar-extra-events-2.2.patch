@@ -1,0 +1,35 @@
+--- a/DCommon/Widgets/DMonthGrid.qml
++++ b/DCommon/Widgets/DMonthGrid.qml
+@@ -196,4 +196,15 @@
+             StyledText {
++                id: dayLabel
++                width: cell.width
++                height: root.reservesDotRow ? Math.min(implicitHeight, Math.max(1, cell.height - Style.spacingXS - Style.spacingXXS)) : implicitHeight
++                fontSizeMode: Text.Fit
++                minimumPixelSize: 8
++                horizontalAlignment: Text.AlignHCenter
+                 anchors.top: parent.top
+-                anchors.topMargin: root.reservesDotRow ? Style.spacingXS : (parent.height - height) / 2
++                anchors.topMargin: {
++                    if (!root.reservesDotRow)
++                        return (parent.height - height) / 2;
++                    const spare = cell.height - height - Style.spacingXS - Style.spacingXXS;
++                    return Math.max(0, Math.min(Style.spacingXS, spare));
++                }
+                 anchors.horizontalCenter: parent.horizontalCenter
+@@ -223,3 +234,3 @@
+                         anchors.bottomMargin: Style.spacingXXS
+-                        height: extraLabel.implicitHeight
++                        height: extraLabel.visible ? extraLabel.implicitHeight : Style.spacingXS
+                         spacing: Style.spacingXXS
+@@ -244,6 +255,9 @@
+                             text: "+" + cell.extraCount
+-                            font.pixelSize: Style.fontSizeSmall
++                            font.pixelSize: Style.fontSizeXSmall
+                             font.weight: Style.fontWeightMedium
+                             color: cell.isSelected ? Style.onPrimary : Style.primary
++                            // Keep the event dots even when the count cannot fit in a short or narrow cell.
+                             visible: cell.extraCount > 0
++                                && dayLabel.y + dayLabel.height + implicitHeight + Style.spacingXXS <= cell.height
++                                && root.maxDots * (Style.spacingXS + Style.spacingXXS) + implicitWidth <= cell.width
+                         }

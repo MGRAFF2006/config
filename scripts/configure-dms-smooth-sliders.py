@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage guarded DMS UI refinements: text bounds and face unlock on the lock screen."""
+"""Stage guarded DMS UI refinements: calendar layout, text bounds and face unlock on the lock screen."""
 
 import argparse
 import hashlib
@@ -22,7 +22,8 @@ VERSION_PATCHES = {
     "v2.1.2": (GUARDED / "launcher-text-bounds-2.1.patch", GUARDED / "clipboard-history-text-bounds-2.1.patch",
                GUARDED / "howdy-lock-2.1.patch"),
     # 2.2 keeps launcher text inside its rows itself.
-    "v2.2.1": (GUARDED / "clipboard-history-text-bounds-2.2.patch", GUARDED / "howdy-lock-2.2.patch"),
+    "v2.2.1": (GUARDED / "clipboard-history-text-bounds-2.2.patch", GUARDED / "howdy-lock-2.2.patch",
+               GUARDED / "calendar-extra-events-2.2.patch"),
 }
 VERSION_FILES = {
     "v2.1.2": {
@@ -33,6 +34,7 @@ VERSION_FILES = {
         Path("Modals/DLauncherV2/Components/LauncherTile.qml"): "6d7ae180d3a092df5f29337bd7a7677cff464df5f26ddaed955600b28e37e03e",
     },
     "v2.2.1": {
+        Path("DCommon/Widgets/DMonthGrid.qml"): "1d44c2af569cdbfbb304069aaecdf3300864fd1aee6e16ee7d56287729419460",
         Path("Modules/Lock/Pam.qml"): "9eda496a85ce22a4bcd9affd2049ce3d61138eb39e508bced7f00f0c5c751b75",
         Path("Modals/Clipboard/ClipboardEntry.qml"): "f3dc372fd897b37bd0d118a0218a60b66f4afdc0a241a8574cef26375a72529f",
     },

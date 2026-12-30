@@ -25,7 +25,9 @@ from unittest.mock import patch
 SESSION = """mkdir -p -m 1777 /tmp/.X11-unix
 Xwayland :7 -geometry 1440x900 -shm -nolisten tcp &
 for _ in $(seq 100); do [ -S /tmp/.X11-unix/X7 ] && break; sleep 0.1; done
-DISPLAY=:7 QT_QPA_PLATFORM=xcb exec qs -p "$1"
+export DISPLAY=:7 QT_QPA_PLATFORM=xcb
+if [ "$2" = dms ]; then exec dms qs -p "$1"; fi
+exec qs -p "$1"
 """
 
 
@@ -94,7 +96,8 @@ def prepare_ui(module, source, work, unpatched):
 
 def run_isolated(work, ui, fixture_name, env_extra):
     """Run a fixture against the UI tree in a private headless desktop; return its logs."""
-    for tool in ("bwrap", "dbus-run-session", "kwin_wayland", "Xwayland", "qs"):
+    runtime = "dms" if (ui / "VERSION").read_text().strip() == "v2.2.1" else "qs"
+    for tool in ("bwrap", "dbus-run-session", "kwin_wayland", "Xwayland", runtime):
         if shutil.which(tool) is None:
             raise SystemExit(f"{tool} is required for the isolated DMS UI check")
     fixture = work / "fixture"
@@ -123,7 +126,7 @@ def run_isolated(work, ui, fixture_name, env_extra):
                 "--no-kactivities", "--socket", "check-wayland", "--width", "1440", "--height", "900",
                 # KWin splits this argument into words, so a TMPDIR with spaces
                 # would split its paths. --chdir makes these names relative to work.
-                "--exit-with-session", "sh session.sh fixture"]
+                "--exit-with-session", f"sh session.sh fixture {runtime}"]
     try:
         result = subprocess.run(command, capture_output=True, text=True, timeout=90)
     except subprocess.TimeoutExpired as error:
@@ -179,6 +182,7 @@ def self_test():
         work = root / "tmp with spaces"
         work.mkdir()
         (work / "ui" / "Modals").mkdir(parents=True)
+        (work / "ui" / "VERSION").write_text("v2.2.1")
         with patch.object(shutil, "which", return_value="/usr/bin/tool"), \
                 patch.object(subprocess, "run", return_value=subprocess.CompletedProcess([], 0, "", "")) as run:
             run_isolated(work, work / "ui", "launcher-text-bounds.qml", {})
