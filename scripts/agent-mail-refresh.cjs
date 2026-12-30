@@ -154,7 +154,11 @@ if (require.main === module) {
   };
   refreshInboxes({ call, restart, closeAlerts }).then(async ({ failed, restarted }) => {
     if (restarted) console.log('Mail could not be refreshed; restarted agent-mail.service.');
-    if (failed.length) { console.error(`Still not refreshed: ${failed.join(', ')}. ${await openWindows()}`.trim()); process.exitCode = 1; }
-    else console.log('All inboxes refreshed.');
+    if (failed.length) {
+      console.error(`Still not refreshed: ${failed.join(', ')}. ${await openWindows()}`.trim());
+      process.exitCode = 1;
+      await closeAlerts(); // Let the client retry on its own until the next run.
+    }
+    if (!failed.length) console.log('All inboxes refreshed.');
   }).catch(error => { console.error(`Mail refresh failed: ${error.message}`); process.exitCode = 1; });
 }
