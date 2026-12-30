@@ -17,7 +17,9 @@ codex exec --json --ignore-user-config --ephemeral --sandbox read-only --skip-gi
     -c 'features.shell_tool=false' -c 'web_search="disabled"' -c 'approval_policy="never"' \
     -o "$temporary" - < "$state/brief-prompt.txt" > "$state/brief-run.log" 2>&1
 [[ -s $temporary ]] || { echo 'Brief generation returned no summary; previous briefs retained.' >&2; exit 1; }
-mv -- "$temporary" "$state/briefs/$day.md"
+cat -- "$state/mail-warning.md" "$temporary" > "$state/briefs/$day.md.pending"
+mv -- "$state/briefs/$day.md.pending" "$state/briefs/$day.md"
+rm -- "$temporary"
 cp -- "$state/briefs/$day.md" "$state/latest-brief.md.pending"
 mv -- "$state/latest-brief.md.pending" "$state/latest-brief.md"
 node "$repo/scripts/agent-morning-dashboard.cjs" publish
