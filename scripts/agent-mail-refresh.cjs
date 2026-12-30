@@ -82,17 +82,20 @@ function alertButton(tree) {
 }
 
 // Microsoft sometimes refuses a valid sign-in once. The client then waits for
-// someone to confirm an alert before it tries again.
-async function closeAlert() {
+// someone to confirm an alert before it tries again; several can be queued.
+async function closeAlerts() {
   try {
-    const button = alertButton(await onDisplay('xwininfo', ['-root', '-tree']));
-    if (!button) return;
-    await onDisplay('python3', [path.join(__dirname, 'agent-mail-click.py'), ...button.map(String)]);
-    console.log('Closed an alert in the mail client.');
+    for (let closed = 0; closed < 10; closed++) {
+      const button = alertButton(await onDisplay('xwininfo', ['-root', '-tree']));
+      if (!button) return;
+      await onDisplay('python3', [path.join(__dirname, 'agent-mail-click.py'), ...button.map(String)]);
+      console.log('Closed an alert in the mail client.');
+      await sleep(2000);
+    }
   } catch { /* The next attempt shows whether it mattered. */ }
 }
 
-async function refreshInboxes({ call, restart, closeAlert = async () => {}, file = defaultFile, pause = sleep, now = Date.now }) {
+async function refreshInboxes({ call, restart, closeAlerts = async () => {}, file = defaultFile, pause = sleep, now = Date.now }) {
   const freshness = await readFreshness(file);
   const store = async () => {
     await fs.mkdir(path.dirname(file), { recursive: true, mode: 0o700 });
@@ -116,7 +119,7 @@ async function refreshInboxes({ call, restart, closeAlert = async () => {}, file
   const attempt = async tries => {
     let outcome;
     for (let i = 0; i < tries; i++) {
-      if (i) { await closeAlert(); await pause(10000); }
+      if (i) { await closeAlerts(); await pause(10000); }
       try { outcome = await failed(); } catch { outcome = ['client']; allFailed = true; }
       if (!outcome.length) break;
     }
@@ -144,7 +147,7 @@ if (require.main === module) {
     if (windows) console.error(windows);
     await execFile('systemctl', ['--user', 'restart', 'agent-mail.service'], { timeout: 60000 });
   };
-  refreshInboxes({ call, restart, closeAlert }).then(async ({ failed, restarted }) => {
+  refreshInboxes({ call, restart, closeAlerts }).then(async ({ failed, restarted }) => {
     if (restarted) console.log('Mail could not be refreshed; restarted agent-mail.service.');
     if (failed.length) { console.error(`Still not refreshed: ${failed.join(', ')}. ${await openWindows()}`.trim()); process.exitCode = 1; }
     else console.log('All inboxes refreshed.');

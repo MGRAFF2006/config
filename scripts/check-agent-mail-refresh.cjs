@@ -13,7 +13,7 @@ async function client(respond) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'mail-refresh-'));
   const box = { file: path.join(directory, 'state/mail-freshness.json'), restarts: 0, time: start };
   box.run = () => refreshInboxes({ file: box.file, now: () => box.time, pause: async () => {},
-    restart: async () => { box.restarts++; }, closeAlert: async () => { box.alertsClosed = (box.alertsClosed || 0) + 1; },
+    restart: async () => { box.restarts++; }, closeAlerts: async () => { box.alertsClosed = (box.alertsClosed || 0) + 1; },
     call: async (name, args) => name === 'listFolders' ? [...folders, { type: 'folder', path: 'imap://a1/Other' }] : respond(args.folderPath, box) });
   return box;
 }
