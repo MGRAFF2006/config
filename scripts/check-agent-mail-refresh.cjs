@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { refreshInboxes, describeWindows, alertButton, readFreshness, staleFolders, describeStale } = require('./agent-mail-refresh.cjs');
+const { refreshInboxes, describeWindows, readFreshness, staleFolders, describeStale } = require('./agent-mail-refresh.cjs');
 const folders = [{ type: 'inbox', accountId: 'a1', path: 'imap://a1/INBOX' }, { type: 'inbox', accountId: 'a2', path: 'imap://a2/INBOX' }];
 const loaded = { success: true, status: 'loaded', updateConfirmed: true };
 const start = Date.parse('2026-12-29T05:00:00Z');
@@ -70,14 +70,6 @@ test('An open window is named by kind and server, never by its title', () => {
 test('Closing an alert is tried before a restart', async () => {
   const box = await client((_, { alertsClosed }) => alertsClosed ? loaded : { success: false, status: 'timeout' });
   assert.deepEqual(await box.run(), { failed: [], restarted: false });
-});
-test('Only an alert that is on top gets its OK button pressed', () => {
-  const alert = '     0x20001b "Alert": ("Thunderbird" "thunderbird")  566x114+437+397  +437+397\n';
-  const password = '     0x20002c "Authentication Required - Mozilla Thunderbird": ("Thunderbird" "thunderbird")  694x176+373+371  +373+371\n';
-  const main = '     0x200003 "Alert": ("Mail" "thunderbird")  1440x900+0+0  +0+0\n';
-  assert.deepEqual(alertButton(alert + main), [947, 483]);
-  assert.equal(alertButton(password + alert + main), null);
-  assert.equal(alertButton(main), null);
 });
 test('Mail that was never refreshed counts as old', async () => {
   const stale = staleFolders(await readFreshness('/nonexistent/mail-freshness.json'), folders, start);

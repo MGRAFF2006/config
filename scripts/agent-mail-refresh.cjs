@@ -36,7 +36,7 @@ function describeStale(stale) {
 function describeWindows(tree, log) {
   const kinds = [...tree.matchAll(/^\s*0x\w+ "(.*)": \("([^"]*)" "[^"]*"\)\s+(\d+)x/gm)]
     .filter(([, , name, width]) => name !== 'Mail' && Number(width) > 10)
-    .map(([, title]) => /^Authentication Required/.test(title) ? 'password request' : /^Alert/.test(title) ? 'alert'
+    .map(([, title]) => /^Authentication Required|password/i.test(title) ? 'password request' : /^Alert/.test(title) ? 'alert'
       : /credentials|sign.?in|log.?in/i.test(title) ? 'sign-in' : 'other');
   if (!kinds.length) return '';
   let pending = null;
@@ -71,16 +71,6 @@ async function openWindows() {
   } catch { return ''; } // The refresh result matters more than this hint.
 }
 
-// An alert only reports something and has a single OK button in its lower right
-// corner. A password request on top of it must stay: cancelling one turns calendars off.
-function alertButton(tree) {
-  const top = tree.split('\n').find(line => /^\s*0x\w+ ".*": \("Thunderbird" /.test(line));
-  const match = top?.match(/"Alert": .*?(\d+)x(\d+)\+-?\d+\+-?\d+\s+\+(\d+)\+(\d+)\s*$/);
-  if (!match) return null;
-  const [width, height, x, y] = match.slice(1).map(Number);
-  return [x + width - 56, y + height - 28];
-}
-
 // Microsoft sometimes refuses a valid sign-in once. The client then waits for
 // someone to confirm an alert before it tries again. Every refused connection
 // brings its own alert a few seconds later, so wait until no more appear.
@@ -88,12 +78,9 @@ async function closeAlerts() {
   try {
     let closed = 0;
     for (let quiet = 0, round = 0; quiet < 4 && round < 20; round++) {
-      const button = alertButton(await onDisplay('xwininfo', ['-root', '-tree']));
-      quiet = button ? 0 : quiet + 1;
-      if (button) {
-        await onDisplay('python3', [path.join(__dirname, 'agent-mail-click.py'), ...button.map(String)]);
-        closed++;
-      }
+      const pressed = (await onDisplay('python3', [path.join(__dirname, 'agent-mail-confirm.py')])).includes('closed');
+      quiet = pressed ? 0 : quiet + 1;
+      if (pressed) closed++;
       await sleep(3000);
     }
     if (closed) console.log(`Closed ${closed} alert${closed === 1 ? '' : 's'} in the mail client.`);
@@ -144,7 +131,7 @@ async function refreshInboxes({ call, restart, closeAlerts = async () => {}, fil
   return { failed: remaining, restarted };
 }
 
-module.exports = { refreshInboxes, describeWindows, alertButton, readFreshness, staleFolders, describeStale };
+module.exports = { refreshInboxes, describeWindows, readFreshness, staleFolders, describeStale };
 if (require.main === module) {
   const { call } = require('./agent-mail.cjs');
   const restart = async () => {

@@ -163,6 +163,7 @@ the page. Local same-user/root access is trusted. Tailscale Funnel is not used.
 ```sh
 node scripts/check-agent-life.cjs
 node --test scripts/check-agent-mail-refresh.cjs
+python3 scripts/check-agent-mail-confirm.py  # needs xvfb-run
 node --test scripts/check-morning-dashboard.cjs scripts/check-agent-garmin.cjs scripts/check-dashboard-sources.cjs
 # Isolated local source UI check using an existing Playwright installation and Chromium:
 # MORNING_PLAYWRIGHT_MODULE=/path/to/playwright MORNING_BROWSER=/usr/bin/chromium \
