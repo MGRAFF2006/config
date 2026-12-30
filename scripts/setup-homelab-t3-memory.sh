@@ -18,6 +18,6 @@ if [[ $mode == install ]]; then
   systemctl --user daemon-reload
 fi
 cmp "$repo/$relative" "$destination"
-[[ $(systemctl --user show app-t3code.slice -p MemoryHigh --value) == 15032385536 ]]
-[[ $(systemctl --user show app-t3code.slice -p MemoryMax --value) == 17179869184 ]]
-echo 'T3 agent parent slice: 14 GiB memory high, 16 GiB maximum; no service restart.'
+[[ $(systemctl --user show app-t3code.slice -p MemoryHigh --value) == 47244640256 ]]
+[[ $(systemctl --user show app-t3code.slice -p MemoryMax --value) == 51539607552 ]]
+echo 'T3 agent parent slice: 44 GiB memory high, 48 GiB maximum; no service restart.'
