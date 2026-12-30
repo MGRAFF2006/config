@@ -3,6 +3,7 @@
   "status": "corrected_reference_collection",
   "scope": "Theo’s own agent-produced reports demonstrated across six videos plus two original social posts; 18 representative images, not exhaustive channel review.",
   "supersedes": "The initial Thariq/Anthropic reference collection was rejected by Mathis as the wrong target and is excluded from this kit.",
+  "storage": "The images belong to Theo and are not stored in this repository. File names, sizes and checksums identify the copies inspected on the date above.",
   "assets": [
     {
       "file": "mobile-reopen-original.jpg",
