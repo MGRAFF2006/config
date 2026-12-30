@@ -9,13 +9,14 @@ const { setTimeout: sleep } = require('node:timers/promises');
 const execFile = require('node:util').promisify(require('node:child_process').execFile);
 const HOUR = 3600000;
 const STALE_AFTER = 2 * HOUR;
-// A dead account or a network outage must not restart the client every hour.
-const RESTART_INTERVAL = 6 * HOUR;
+// One broken account must not restart the client every hour. If nothing can be
+// refreshed, the hourly run may restart it again.
+const RESTART_INTERVAL = { some: 6 * HOUR, all: HOUR / 2 };
 const defaultFile = path.join(os.homedir(), '.local/state/agent-life/mail-freshness.json');
 
 async function readFreshness(file = defaultFile) {
   try { return JSON.parse(await fs.readFile(file, 'utf8')); }
-  catch (error) { if (error.code === 'ENOENT') return { folders: {} }; throw error; }
+  catch (error) { if (error.code === 'ENOENT' || error instanceof SyntaxError) return { folders: {} }; throw error; }
 }
 
 function staleFolders(freshness, folders, now = Date.now()) {
@@ -38,6 +39,7 @@ async function refreshInboxes({ call, restart, file = defaultFile, pause = sleep
     await fs.writeFile(`${file}.tmp`, JSON.stringify(freshness), { mode: 0o600 });
     await fs.rename(`${file}.tmp`, file);
   };
+  let allFailed;
   const failed = async () => {
     const folders = (await call('listFolders', { format: 'objects' })).filter(folder => folder.type === 'inbox');
     if (!folders.length) throw new Error('Thunderbird lists no inboxes yet.');
@@ -48,20 +50,21 @@ async function refreshInboxes({ call, restart, file = defaultFile, pause = sleep
       } catch { return false; }
     }));
     folders.forEach((folder, index) => { if (results[index]) freshness.folders[folder.path] = new Date(now()).toISOString(); });
+    allFailed = !results.includes(true);
     return folders.filter((_, index) => !results[index]).map(folder => folder.accountId);
   };
   const attempt = async tries => {
     let outcome;
     for (let i = 0; i < tries; i++) {
       if (i) await pause(10000);
-      try { outcome = await failed(); } catch { outcome = ['client']; }
+      try { outcome = await failed(); } catch { outcome = ['client']; allFailed = true; }
       if (!outcome.length) break;
     }
     return outcome;
   };
   let remaining = await attempt(2);
   let restarted = false;
-  if (remaining.length && !(now() - Date.parse(freshness.restartedAt) < RESTART_INTERVAL)) {
+  if (remaining.length && !(now() - Date.parse(freshness.restartedAt) < RESTART_INTERVAL[allFailed ? 'all' : 'some'])) {
     restarted = true;
     freshness.restartedAt = new Date(now()).toISOString();
     await store(); // Keep the limit even if this run is interrupted.

@@ -38,7 +38,8 @@ systemctl --user start agent-morning-brief.service
 ```
 
 Before the inbox job and the brief, `agent-mail-refresh.service` refreshes every
-inbox. If one cannot be refreshed it restarts Thunderbird, at most every six hours.
+inbox. If one cannot be refreshed it restarts Thunderbird: at most every six hours for
+single accounts, on every hourly run if no inbox can be refreshed.
 Mail older than two hours counts as old: the inbox job skips that inbox and fails,
 and the brief starts with a warning. The refresh times are in
 `~/.local/state/agent-life/mail-freshness.json`.

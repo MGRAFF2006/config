@@ -43,6 +43,19 @@ test('One broken account ages on its own and does not cause hourly restarts', as
   box.time = start + 7 * 3600000; await box.run();
   assert.equal(box.restarts, 2);
 });
+test('A full hang soon after a restart for one account is still repaired', async () => {
+  const box = await client((folder, { restarts }) => restarts === 2 || (box.time === start && folder.includes('a1')) ? loaded : { error: 'failed' });
+  assert.deepEqual(await box.run(), { failed: ['a2'], restarted: true });
+  box.time = start + 3600000;
+  assert.deepEqual(await box.run(), { failed: [], restarted: true });
+});
+test('A damaged state file counts as never refreshed and is replaced', async () => {
+  const box = await client(() => loaded);
+  await fs.mkdir(path.dirname(box.file)); await fs.writeFile(box.file, '');
+  assert.equal(staleFolders(await readFreshness(box.file), folders, start).length, 2);
+  await box.run();
+  assert.equal(staleFolders(await readFreshness(box.file), folders, start).length, 0);
+});
 test('Mail that was never refreshed counts as old', async () => {
   const stale = staleFolders(await readFreshness('/nonexistent/mail-freshness.json'), folders, start);
   assert.equal(stale.length, 2);
