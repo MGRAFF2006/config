@@ -82,16 +82,21 @@ function alertButton(tree) {
 }
 
 // Microsoft sometimes refuses a valid sign-in once. The client then waits for
-// someone to confirm an alert before it tries again; several can be queued.
+// someone to confirm an alert before it tries again. Every refused connection
+// brings its own alert a few seconds later, so wait until no more appear.
 async function closeAlerts() {
   try {
-    for (let closed = 0; closed < 10; closed++) {
+    let closed = 0;
+    for (let quiet = 0, round = 0; quiet < 4 && round < 20; round++) {
       const button = alertButton(await onDisplay('xwininfo', ['-root', '-tree']));
-      if (!button) return;
-      await onDisplay('python3', [path.join(__dirname, 'agent-mail-click.py'), ...button.map(String)]);
-      console.log('Closed an alert in the mail client.');
-      await sleep(2000);
+      quiet = button ? 0 : quiet + 1;
+      if (button) {
+        await onDisplay('python3', [path.join(__dirname, 'agent-mail-click.py'), ...button.map(String)]);
+        closed++;
+      }
+      await sleep(3000);
     }
+    if (closed) console.log(`Closed ${closed} alert${closed === 1 ? '' : 's'} in the mail client.`);
   } catch { /* The next attempt shows whether it mattered. */ }
 }
 
