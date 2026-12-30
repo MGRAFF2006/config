@@ -40,7 +40,7 @@ python3 docs/agent-report-kit/build_examples.py
 Open `generated/blocks.html` for the interactive component specimen. The
 `plan`, `report`, `explainer`, and `comparison` files show different document
 structures using the same theme. Each also has an `.inline.html` variant.
-`generated/references.html` is the expanded screenshot collection.
+`generated/references.html` lists the references with links to their sources.
 
 These are complete examples with attributed reference data or content about
 this kit. They are not measurements of Mathis's projects. Generated files are
@@ -49,9 +49,11 @@ ignored; their sources and build command are versioned.
 ## Evidence and verification
 
 The [research inventory](references/README.md) and [manifest](references/manifest.json)
-cover 18 original images across six videos and two posts. Public mirror stills
+cover 18 images across six videos and two posts. The images are Theo's; they are
+linked, not stored here. Public mirror stills
 have weaker provenance than primary post images, and positions follow the
-mirror. The manifest preserves those differences and SHA256 hashes. The earlier
+mirror. The manifest preserves those differences and the SHA256 hashes of the inspected
+copies. The earlier
 Thariq gallery was the wrong target and is excluded from this kit.
 
 Run the focused checks from the config root:
