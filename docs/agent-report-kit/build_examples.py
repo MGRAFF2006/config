@@ -23,7 +23,7 @@ def main():
     for asset in manifest["assets"]:
         source = asset.get("timestamped_video_url", asset["source_page"])
         label = asset["description"]
-        note = "Original post" if asset["kind"] == "primary_post_image" else f'Video, {asset["mirror_reported_timestamp"]}'
+        note = "Original post" if asset["kind"] == "primary_post_image" else f'Video, {escape(asset["mirror_reported_timestamp"])}'
         items.append(
             f'<li><a href="{escape(source, quote=True)}">{escape(label)}</a>. {note}. '
             f'<a href="{escape(asset["source_url"], quote=True)}">Image</a></li>'

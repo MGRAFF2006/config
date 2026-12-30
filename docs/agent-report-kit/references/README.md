@@ -11,8 +11,12 @@ Corrected target, 2026-12-12. The initial Thariq/Anthropic collection was the wr
 | [m-B3jIMMmUE-0905.jpg](https://homus.dev/photos/m-B3jIMMmUE-0905.jpg) | Plain timing audit, recommendations and filters | [Prompting video, 09:05](https://www.youtube.com/watch?v=m-B3jIMMmUE&t=545) |
 | [m-B3jIMMmUE-1323.jpg](https://homus.dev/photos/m-B3jIMMmUE-1323.jpg) | Context composition and breakdown | [Prompting video, 13:23](https://www.youtube.com/watch?v=m-B3jIMMmUE&t=803) |
 | [HQlk9RGx2dk-1903.jpg](https://homus.dev/photos/HQlk9RGx2dk-1903.jpg) | Compiler goals, status and comparisons | [First Neon review, 19:03](https://www.youtube.com/watch?v=HQlk9RGx2dk&t=1143) |
+| [fpjDwg-1ATA-0303.jpg](https://homus.dev/photos/fpjDwg-1ATA-0303.jpg) | Model-usage scorecard | [03:03](https://www.youtube.com/watch?v=fpjDwg-1ATA&t=183) |
+| [fpjDwg-1ATA-0053.jpg](https://homus.dev/photos/fpjDwg-1ATA-0053.jpg) | Weekly merged-PR distribution | [00:53](https://www.youtube.com/watch?v=fpjDwg-1ATA&t=53) |
+| [DkNUoPbqdQ4-1323.jpg](https://homus.dev/photos/DkNUoPbqdQ4-1323.jpg) | Updated compiler result and progress panel | [13:23](https://www.youtube.com/watch?v=DkNUoPbqdQ4&t=803) |
+| [DkNUoPbqdQ4-1523.jpg](https://homus.dev/photos/DkNUoPbqdQ4-1523.jpg) | Mobile benchmark charts displayed enlarged | [15:23](https://www.youtube.com/watch?v=DkNUoPbqdQ4&t=923) |
 
-Further stills in the manifest show model usage, weekly PR distribution, later compiler progress and mobile benchmark charts. The [manifest](manifest.json) records every image URL, source page, timestamp, checksum and limitation.
+The [manifest](manifest.json) records every image URL, source page, timestamp, checksum and limitation.
 
 ## What the images establish
 
