@@ -4,7 +4,7 @@ const { test } = require('node:test');
 const fs = require('node:fs/promises');
 const os = require('node:os');
 const path = require('node:path');
-const { refreshInboxes, readFreshness, staleFolders, describeStale } = require('./agent-mail-refresh.cjs');
+const { refreshInboxes, describeWindows, readFreshness, staleFolders, describeStale } = require('./agent-mail-refresh.cjs');
 const folders = [{ type: 'inbox', accountId: 'a1', path: 'imap://a1/INBOX' }, { type: 'inbox', accountId: 'a2', path: 'imap://a2/INBOX' }];
 const loaded = { success: true, status: 'loaded', updateConfirmed: true };
 const start = Date.parse('2026-12-29T05:00:00Z');
@@ -13,7 +13,7 @@ async function client(respond) {
   const directory = await fs.mkdtemp(path.join(os.tmpdir(), 'mail-refresh-'));
   const box = { file: path.join(directory, 'state/mail-freshness.json'), restarts: 0, time: start };
   box.run = () => refreshInboxes({ file: box.file, now: () => box.time, pause: async () => {},
-    restart: async () => { box.restarts++; },
+    restart: async () => { box.restarts++; }, closeAlerts: async () => { box.alertsClosed = (box.alertsClosed || 0) + 1; },
     call: async (name, args) => name === 'listFolders' ? [...folders, { type: 'folder', path: 'imap://a1/Other' }] : respond(args.folderPath, box) });
   return box;
 }
@@ -55,6 +55,21 @@ test('A damaged state file counts as never refreshed and is replaced', async () 
   assert.equal(staleFolders(await readFreshness(box.file), folders, start).length, 2);
   await box.run();
   assert.equal(staleFolders(await readFreshness(box.file), folders, start).length, 0);
+});
+test('An open window is named by kind and server, never by its title', () => {
+  const main = '     0x200003 "Secret subject - Mozilla Thunderbird": ("Mail" "thunderbird")  1440x900+0+0  +0+0\n     0x200001 "Thunderbird": ("thunderbird" "Thunderbird")  10x10+10+10  +10+10\n';
+  const password = '     0x20002c "Authentication Required - Mozilla Thunderbird": ("Thunderbird" "thunderbird")  694x176+373+371  +373+371\n';
+  const running = 'console.debug: mail.asyncprompter: Running prompt for https://caldav.example.com"\n'.replace('Running', '"Running');
+  assert.equal(describeWindows(main, running), '');
+  assert.equal(describeWindows(password + main, running), 'Open window in the mail client: password request (waiting for caldav.example.com).');
+  assert.equal(describeWindows(password + main, running + 'console.debug: mail.asyncprompter: Finished running prompter for https://caldav.example.com\n'),
+    'Open window in the mail client: password request.');
+  const signIn = describeWindows('     0x1 "Enter credentials for me@example.com": ("Thunderbird" "thunderbird")  900x700+0+0  +0+0\n', 'mail.asyncprompter: Running prompt for server9');
+  assert.equal(signIn, 'Open window in the mail client: sign-in (waiting for an unnamed server).');
+});
+test('Closing an alert is tried before a restart', async () => {
+  const box = await client((_, { alertsClosed }) => alertsClosed ? loaded : { success: false, status: 'timeout' });
+  assert.deepEqual(await box.run(), { failed: [], restarted: false });
 });
 test('Mail that was never refreshed counts as old', async () => {
   const stale = staleFolders(await readFreshness('/nonexistent/mail-freshness.json'), folders, start);

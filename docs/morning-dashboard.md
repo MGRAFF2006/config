@@ -41,7 +41,10 @@ Before the inbox job and the brief, `agent-mail-refresh.service` refreshes every
 inbox. If one cannot be refreshed it restarts Thunderbird: at most every six hours for
 single accounts, on every hourly run if no inbox can be refreshed.
 Mail older than two hours counts as old: the inbox job skips that inbox and fails,
-and the brief starts with a warning. The refresh times are in
+and the brief starts with a warning. An error also names a window that is open on
+Thunderbird's invisible screen, by kind and server: an unanswered password request
+blocks every later sign-in. Plain alerts are confirmed automatically, password
+requests are not. The refresh times are in
 `~/.local/state/agent-life/mail-freshness.json`.
 
 Setup enables the dashboard service and adds only `/morning` to persistent
@@ -160,6 +163,7 @@ the page. Local same-user/root access is trusted. Tailscale Funnel is not used.
 ```sh
 node scripts/check-agent-life.cjs
 node --test scripts/check-agent-mail-refresh.cjs
+python3 scripts/check-agent-mail-confirm.py  # needs xvfb-run
 node --test scripts/check-morning-dashboard.cjs scripts/check-agent-garmin.cjs scripts/check-dashboard-sources.cjs
 # Isolated local source UI check using an existing Playwright installation and Chromium:
 # MORNING_PLAYWRIGHT_MODULE=/path/to/playwright MORNING_BROWSER=/usr/bin/chromium \

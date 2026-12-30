@@ -6,5 +6,5 @@ Wants=agent-mail.service
 [Service]
 Type=oneshot
 ExecStart=/usr/bin/node %h/Documents/config/scripts/agent-mail-refresh.cjs
-TimeoutStartSec=12min
+TimeoutStartSec=20min
 UMask=0077
