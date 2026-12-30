@@ -21,7 +21,8 @@ Earlier logs also show global OOM kills, including the T3 server.
 
 T3's automatic agent limit allowed about 27 GiB of a 32 GiB VM, without accounting
 for the separate Windows container's 8 GiB limit, mail or the server. The managed
-`app-t3code.slice` parent now has a 14 GiB soft threshold and 16 GiB hard limit.
+`app-t3code.slice` parent got a 14 GiB soft threshold and 16 GiB hard limit. Since
+the VM grew to 64 GiB on 2026-12-30, they are 44 GiB and 48 GiB.
 This contains agent workloads even when T3 rewrites its child slice's limits;
 T3's connection service and mail run outside that parent. Under excess load,
 agent jobs can be throttled or killed rather than consuming the entire VM.
@@ -108,7 +109,7 @@ reviewed config commits explicitly; there is no live config-sync propagation.
 - Verified 2026-10-02 via SSH, systemd, Tailscale, and installed CLI checks.
 - Tailscale name / SSH alias: `homelab-dev`, IPv4 `100.108.73.48`.
 - Debian 13 VM 110 on `homelab-pve`, login user `humunkulud`, no desktop.
-- 4 vCPU backed by Xeon E5-1650 v3, 32 GiB RAM, 172 GiB SSD root plus
+- 10 vCPU backed by Xeon E5-1650 v3, 64 GiB RAM (both verified 2026-12-30), 172 GiB SSD root plus
   512 GiB HDD worktree storage; no GPU.
 - Intended for remote development and unattended AI work. Host stays on;
   laptop sleep and SSH logout do not stop the background service.
